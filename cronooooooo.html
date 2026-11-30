@@ -1,0 +1,5093 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cronômetro de Estudos - Concurseiros</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #0c0c0c;
+      --bg-card: #141414;
+      --bg-elevated: #1e1e1e;
+      --border-subtle: #2b2b2b;
+      --text-white: #ffffff;
+      --text-beige: #cfcfcf;
+      --text-beige-light: #f2f2f2;
+      --text-muted: #8a8a8a;
+      --accent-beige: #d4d4d4;
+      --accent-beige-hover: #ffffff;
+      --done-green: #22c55e;
+      --done-green-bg: rgba(34, 197, 94, 0.14);
+      --goal-danger: #ef4444;
+      --goal-danger-soft: rgba(239, 68, 68, 0.16);
+      --goal-danger-strong: rgba(220, 38, 38, 0.36);
+      --goal-success: #22c55e;
+      --goal-success-soft: rgba(34, 197, 94, 0.16);
+      --goal-success-strong: rgba(34, 197, 94, 0.34);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-white);
+      padding: 12px 20px 52px 330px;
+      min-height: 100vh;
+    }
+
+    body.dashboard-compact-mode {
+      padding: 10px 18px 46px 326px;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Histórico normal e Calendário Mensal contidos dentro da área delimitada */
+    body.history-red-box-mode,
+    body.calendar-red-box-mode {
+      padding: 0 0 42px 310px;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    body.history-red-box-mode .view-section:not(#view-history),
+    body.calendar-red-box-mode .view-section:not(#view-calendar) {
+      display: none !important;
+    }
+
+    body.history-red-box-mode #view-history,
+    body.calendar-red-box-mode #view-calendar {
+      display: block;
+      width: 100%;
+      max-width: none;
+      height: calc(100vh - 42px);
+      margin: 0;
+    }
+
+    body.history-red-box-mode #historyMainCard,
+    body.calendar-red-box-mode #calendarMainCard {
+      background: var(--bg-card);
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.history-red-box-mode #historyCardHeader,
+    body.calendar-red-box-mode #calendarCardHeader {
+      background: var(--bg-card);
+      margin-bottom: 0;
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    body.history-red-box-mode #fullHistoryContainer {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px 28px 24px 28px;
+    }
+
+    body.history-red-box-mode #calendarScrollBody {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px 28px 24px 28px;
+    }
+
+    /* Tela C (Assuntos por Matéria e Calendário Anual): tela expandida completa */
+    body.topics-focus-mode,
+    body.calendar-focus-mode {
+      padding: 0;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    body.topics-focus-mode .left-sidebar,
+    body.topics-focus-mode .bottom-nav,
+    body.topics-focus-mode .view-section:not(#view-history),
+    body.calendar-focus-mode .left-sidebar,
+    body.calendar-focus-mode .bottom-nav,
+    body.calendar-focus-mode .view-section:not(#view-calendar) {
+      display: none !important;
+    }
+
+    body.topics-focus-mode #view-history,
+    body.calendar-focus-mode #view-calendar {
+      display: block;
+      width: 100vw;
+      max-width: none;
+      height: 100vh;
+      margin: 0;
+    }
+
+    body.topics-focus-mode #historyMainCard,
+    body.calendar-focus-mode #calendarMainCard {
+      background: var(--bg-card);
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.topics-focus-mode #historyCardHeader,
+    body.calendar-focus-mode #calendarCardHeader {
+      background: var(--bg-card);
+      margin-bottom: 0;
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    body.calendar-focus-mode #calendarScrollBody {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 20px 28px 30px 28px;
+    }
+
+    body.topics-focus-mode #topicsBySubjectContainer {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    body.topics-focus-mode .topics-split-box {
+      flex: 1;
+      height: auto;
+      min-height: 0;
+      border: none;
+      border-radius: 0;
+    }
+
+    /* Quando o modo tela cheia de foco está ativo */
+    body.focus-fullscreen-mode {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    body.focus-fullscreen-mode .left-sidebar,
+    body.focus-fullscreen-mode .bottom-nav,
+    body.focus-fullscreen-mode .view-section {
+      display: none !important;
+    }
+
+    /* TELA DE FOCO EM TELA CHEIA PARA GRAVAÇÃO */
+    .fullscreen-focus-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #050505;
+      z-index: 500;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px 96px 24px;
+      cursor: pointer;
+    }
+
+    body.focus-fullscreen-mode .fullscreen-focus-overlay {
+      display: flex;
+    }
+
+    .btn-back-home {
+      position: fixed;
+      top: 24px;
+      left: 24px;
+      background: #141414;
+      color: var(--text-beige-light);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, visibility 0.2s ease, background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .fullscreen-focus-overlay.show-back-btn .btn-back-home {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .btn-back-home:hover {
+      background: #222222;
+      color: var(--text-white);
+      border-color: var(--accent-beige);
+    }
+
+    .focus-center-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: default;
+    }
+
+    .focus-timer-huge {
+      font-size: clamp(4.5rem, 15vw, 10.5rem);
+      font-weight: 700;
+      color: var(--text-beige-light);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 4px;
+      line-height: 1;
+    }
+
+    .focus-bottom-controls {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      cursor: default;
+    }
+
+    .focus-btn-main {
+      background: var(--accent-beige);
+      color: #0e0e0e;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 32px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+
+    .focus-btn-main:hover {
+      background: var(--accent-beige-hover);
+    }
+
+    .focus-btn-reset {
+      background: #141414;
+      color: var(--text-beige-light);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 13px 24px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+
+    .focus-btn-reset.visible {
+      display: flex;
+    }
+
+    .focus-btn-reset:hover {
+      background: #222222;
+      color: var(--text-white);
+      border-color: var(--accent-beige);
+    }
+
+    /* Controle de Telas (Views) */
+    .view-section {
+      display: none;
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    body.dashboard-compact-mode #view-dashboard {
+      max-width: none;
+      width: 100%;
+      height: calc(100vh - 56px);
+      margin: 0;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px 20px 14px 20px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    body.dashboard-compact-mode #dashboardMainCard {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 20px 12px 20px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-beige-light);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-action-btn {
+      background: var(--bg-elevated);
+      color: var(--text-beige-light);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .header-action-btn:hover {
+      background: #282828;
+      border-color: var(--accent-beige);
+      color: var(--text-white);
+    }
+
+    .header-action-btn.primary {
+      background: var(--accent-beige);
+      color: #0e0e0e;
+      border-color: var(--accent-beige);
+      font-weight: 700;
+    }
+
+    .header-action-btn.primary:hover {
+      background: var(--accent-beige-hover);
+    }
+
+    .chart-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-subtitle {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .range-switch {
+      display: flex;
+      background: #0f0f0f;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 3px;
+    }
+
+    .range-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .range-btn.active {
+      background: var(--accent-beige);
+      color: #0e0e0e;
+    }
+
+    /* ESTADOS VISUAIS DE META (N / M / X) NO GRÁFICO E CARDS */
+    #dashboardMainCard.goal-mode-m.goal-state-unmet {
+      border-color: rgba(239, 68, 68, 0.34);
+      box-shadow: 0 0 28px rgba(220, 38, 38, 0.11);
+    }
+
+    #dashboardMainCard.goal-mode-x.goal-state-unmet {
+      border-color: rgba(239, 68, 68, 0.52);
+      background: radial-gradient(circle at 75% 18%, rgba(220, 38, 38, 0.16), transparent 58%), var(--bg-card);
+      box-shadow: 0 0 36px rgba(220, 38, 38, 0.2);
+    }
+
+    #dashboardMainCard.goal-mode-m.goal-state-met {
+      border-color: color-mix(in srgb, var(--goal-success) 38%, transparent);
+      box-shadow: 0 0 26px color-mix(in srgb, var(--goal-success) 12%, transparent);
+    }
+
+    #dashboardMainCard.goal-mode-x.goal-state-met {
+      border-color: color-mix(in srgb, var(--goal-success) 56%, transparent);
+      background: radial-gradient(circle at 75% 18%, color-mix(in srgb, var(--goal-success) 17%, transparent), transparent 58%), var(--bg-card);
+      box-shadow: 0 0 36px color-mix(in srgb, var(--goal-success) 21%, transparent);
+    }
+
+    /* GRÁFICO DE TORRES (BARRAS VERTICAIS) */
+    .bar-chart-wrapper {
+      display: flex;
+      flex: 1;
+      min-height: 270px;
+      gap: 12px;
+      padding-top: 2px;
+    }
+
+    /* EIXO VERTICAL POSICIONADO PROPORCIONALMENTE (30m EM 30m + META + 1h ACIMA) */
+    .y-axis-col {
+      position: relative;
+      height: 100%;
+      padding-bottom: 24px;
+      min-width: 54px;
+      flex-shrink: 0;
+    }
+
+    .y-axis-plot {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .y-axis-tick {
+      position: absolute;
+      right: 0;
+      transform: translateY(50%);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .y-axis-tick.is-goal-tick {
+      color: #fca5a5;
+      font-weight: 700;
+    }
+
+    .y-axis-tick.is-goal-tick.is-met {
+      color: color-mix(in srgb, var(--goal-success) 78%, #ffffff 22%);
+    }
+
+    .bar-plot-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100%;
+    }
+
+    .towers-box {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #101010;
+      border: 1px solid var(--border-subtle);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      padding: 16px 12px 0 12px;
+      gap: 10px;
+      overflow: hidden;
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .towers-box.goal-mode-m.goal-state-unmet {
+      border-color: rgba(239, 68, 68, 0.36);
+      background: linear-gradient(180deg, rgba(220, 38, 38, 0.14) 0%, rgba(127, 29, 29, 0.05) 65%, #101010 100%);
+    }
+
+    .towers-box.goal-mode-x.goal-state-unmet {
+      border-color: rgba(248, 113, 113, 0.58);
+      background:
+        radial-gradient(ellipse at 50% 8%, rgba(239, 68, 68, 0.42) 0%, rgba(185, 28, 28, 0.22) 48%, rgba(16, 16, 16, 0.94) 100%);
+      box-shadow: inset 0 0 32px rgba(220, 38, 38, 0.22);
+    }
+
+    .towers-box.goal-mode-m.goal-state-met {
+      border-color: color-mix(in srgb, var(--goal-success) 38%, transparent);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--goal-success) 15%, transparent) 0%, #101010 100%);
+    }
+
+    .towers-box.goal-mode-x.goal-state-met {
+      border-color: color-mix(in srgb, var(--goal-success) 60%, transparent);
+      background:
+        radial-gradient(ellipse at 50% 8%, color-mix(in srgb, var(--goal-success) 38%, transparent) 0%, color-mix(in srgb, var(--goal-success) 18%, transparent) 52%, #101010 100%);
+      box-shadow: inset 0 0 32px color-mix(in srgb, var(--goal-success) 20%, transparent);
+    }
+
+    /* LINHAS DE GRADE HORIZONTAIS DE 30m */
+    .chart-grid-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.045);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* LINHA PONTILHADA DA META DIÁRIA NO GRÁFICO */
+    .daily-goal-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 50%;
+      border-top: 2px dashed rgba(248, 113, 113, 0.85);
+      pointer-events: none;
+      z-index: 2;
+      display: none;
+      transition: bottom 0.3s ease, border-color 0.25s ease;
+    }
+
+    .daily-goal-line.visible {
+      display: block;
+    }
+
+    .daily-goal-line.is-met {
+      border-top-color: color-mix(in srgb, var(--goal-success) 88%, #ffffff 12%);
+    }
+
+    .daily-goal-badge {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      z-index: 4;
+      background: rgba(127, 29, 29, 0.82);
+      color: #fee2e2;
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      pointer-events: none;
+      display: none;
+      backdrop-filter: blur(4px);
+    }
+
+    .daily-goal-badge.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .daily-goal-badge.is-met {
+      background: color-mix(in srgb, var(--goal-success) 24%, #111813);
+      color: #dcfce7;
+      border-color: color-mix(in srgb, var(--goal-success) 65%, transparent);
+    }
+
+    .tower-column {
+      position: relative;
+      z-index: 3;
+      flex: 1;
+      max-width: 56px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+    }
+
+    .tower-value {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-beige-light);
+      white-space: nowrap;
+    }
+
+    .tower-bar {
+      width: 100%;
+      background: var(--accent-beige);
+      border-radius: 6px 6px 0 0;
+      transition: height 0.35s ease, background 0.2s ease, box-shadow 0.2s ease;
+      min-height: 0;
+      cursor: pointer;
+    }
+
+    .tower-bar:hover {
+      background: var(--text-white);
+    }
+
+    .tower-bar.is-today {
+      background: var(--text-beige-light);
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.2);
+    }
+
+    .towers-box.goal-mode-x.goal-state-unmet .tower-bar {
+      background: rgba(254, 202, 202, 0.88);
+    }
+
+    .towers-box.goal-mode-x.goal-state-met .tower-bar.is-today,
+    .towers-box.goal-mode-m.goal-state-met .tower-bar.is-today {
+      background: var(--goal-success);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--goal-success) 42%, transparent);
+    }
+
+    .x-axis-towers {
+      display: flex;
+      justify-content: space-around;
+      padding-top: 6px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .x-tower-label {
+      flex: 1;
+      max-width: 56px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .x-tower-label.is-today {
+      color: var(--text-beige-light);
+      font-weight: 600;
+    }
+
+    /* FAIXA DE METAS LOGO ABAIXO DO GRÁFICO */
+    .dashboard-goals-strip {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .mini-goal-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .mini-goal-box.goal-mode-m.goal-state-unmet {
+      border-color: rgba(239, 68, 68, 0.42);
+      background: linear-gradient(120deg, rgba(185, 28, 28, 0.14), var(--bg-elevated) 70%);
+    }
+
+    .mini-goal-box.goal-mode-x.goal-state-unmet {
+      border-color: rgba(248, 113, 113, 0.65);
+      background: linear-gradient(120deg, rgba(220, 38, 38, 0.26), rgba(127, 29, 29, 0.12) 68%, var(--bg-elevated) 100%);
+      box-shadow: 0 0 22px rgba(220, 38, 38, 0.16);
+    }
+
+    .mini-goal-box.goal-mode-m.goal-state-met {
+      border-color: color-mix(in srgb, var(--goal-success) 45%, transparent);
+      background: linear-gradient(120deg, color-mix(in srgb, var(--goal-success) 15%, transparent), var(--bg-elevated) 70%);
+    }
+
+    .mini-goal-box.goal-mode-x.goal-state-met {
+      border-color: color-mix(in srgb, var(--goal-success) 68%, transparent);
+      background: linear-gradient(120deg, color-mix(in srgb, var(--goal-success) 27%, transparent), color-mix(in srgb, var(--goal-success) 12%, transparent) 68%, var(--bg-elevated) 100%);
+      box-shadow: 0 0 22px color-mix(in srgb, var(--goal-success) 17%, transparent);
+    }
+
+    .mini-goal-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mini-goal-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .mini-goal-box.goal-state-unmet:not(.goal-mode-n) .mini-goal-title {
+      color: #fca5a5;
+    }
+
+    .mini-goal-box.goal-state-met:not(.goal-mode-n) .mini-goal-title {
+      color: color-mix(in srgb, var(--goal-success) 75%, #ffffff 25%);
+    }
+
+    .mini-goal-numbers {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-beige-light);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-goal-box.goal-mode-x.goal-state-unmet .mini-goal-numbers {
+      color: #fecaca;
+    }
+
+    .mini-goal-box.goal-mode-met:not(.goal-mode-n) .mini-goal-numbers {
+      color: #ffffff;
+    }
+
+    .mini-goal-bar-bg {
+      height: 5px;
+      background: #101010;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .mini-goal-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: var(--accent-beige);
+      transition: width 0.35s ease, background 0.25s ease;
+    }
+
+    .mini-goal-box.goal-state-unmet:not(.goal-mode-n) .mini-goal-bar-fill {
+      background: #ef4444;
+    }
+
+    .mini-goal-box.goal-state-met:not(.goal-mode-n) .mini-goal-bar-fill {
+      background: var(--goal-success);
+    }
+
+    .mini-goal-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .mini-goal-box.goal-mode-x.goal-state-unmet .mini-goal-bottom {
+      color: #fca5a5;
+    }
+
+    .mini-goal-box.goal-mode-met:not(.goal-mode-n) .mini-goal-bottom {
+      color: color-mix(in srgb, var(--goal-success) 70%, #e5e7eb 30%);
+    }
+
+    /* CALENDÁRIO (MENSAL E ANUAL) */
+    .calendar-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .calendar-nav-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cal-arrow-btn {
+      background: var(--bg-elevated);
+      color: var(--text-beige-light);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .cal-arrow-btn:hover {
+      background: #282828;
+      border-color: var(--accent-beige);
+    }
+
+    .cal-period-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-white);
+      min-width: 145px;
+      text-align: center;
+      text-transform: capitalize;
+    }
+
+    .cal-actions-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cal-add-btn {
+      background: var(--bg-elevated);
+      color: var(--text-beige-light);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .cal-add-btn:hover,
+    .cal-add-btn.active {
+      background: #282828;
+      border-color: var(--accent-beige);
+      color: var(--text-white);
+    }
+
+    .cal-mode-btn {
+      background: var(--accent-beige);
+      color: #0e0e0e;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .cal-mode-btn:hover {
+      background: var(--accent-beige-hover);
+    }
+
+    .month-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .month-weekday {
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 4px 0;
+    }
+
+    .month-days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+
+    .month-day-cell {
+      min-height: 82px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .month-day-cell:hover:not(.empty) {
+      border-color: var(--accent-beige);
+      background: #262626;
+    }
+
+    .month-day-cell.empty {
+      background: #101010;
+      border-color: #1c1c1c;
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .month-day-cell.has-study {
+      border-color: rgba(212, 212, 212, 0.48);
+      background: #232323;
+    }
+
+    .month-day-cell.is-today {
+      outline: 2px solid var(--accent-beige);
+    }
+
+    .month-day-cell.is-selected {
+      border-color: var(--text-white);
+      background: #2a2a2a;
+    }
+
+    .month-day-num {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-beige-light);
+    }
+
+    .month-day-cell.empty .month-day-num {
+      color: var(--text-muted);
+    }
+
+    .month-day-study {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent-beige);
+      background: rgba(255, 255, 255, 0.08);
+      padding: 3px 6px;
+      border-radius: 5px;
+      align-self: flex-start;
+    }
+
+    /* MODAL DO DIA SELECIONADO NO CALENDÁRIO */
+    .day-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 320;
+    }
+
+    .day-modal-overlay.open {
+      display: flex;
+    }
+
+    .day-modal-card {
+      width: 100%;
+      max-width: 720px;
+      background: var(--bg-card);
+      color: var(--text-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 24px 28px 22px 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      max-height: 85vh;
+    }
+
+    .day-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .day-modal-date {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--text-beige-light);
+      letter-spacing: -0.2px;
+    }
+
+    .day-modal-close-x {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.35rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .day-modal-close-x:hover {
+      color: var(--text-white);
+      background: var(--bg-elevated);
+    }
+
+    .day-modal-list {
+      overflow-y: auto;
+      margin: 4px 0 14px 0;
+    }
+
+    .day-modal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 8px;
+      border-bottom: 1px solid #242424;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .day-modal-row:hover {
+      background: var(--bg-elevated);
+    }
+
+    .day-modal-row:last-child {
+      border-bottom: none;
+    }
+
+    .day-modal-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .day-modal-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .day-modal-subject {
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--text-white);
+    }
+
+    .day-modal-subinfo {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .day-modal-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-shrink: 0;
+      font-size: 0.9rem;
+      color: var(--text-beige);
+    }
+
+    .day-modal-meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .day-modal-duration {
+      font-weight: 600;
+      color: var(--text-beige-light);
+      min-width: 68px;
+      text-align: right;
+    }
+
+    .day-modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-top: 8px;
+    }
+
+    .day-modal-cancel-btn {
+      background: var(--bg-elevated);
+      color: var(--text-beige-light);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .day-modal-cancel-btn:hover {
+      background: #282828;
+      border-color: var(--accent-beige);
+      color: var(--text-white);
+    }
+
+    .day-modal-empty {
+      padding: 28px 12px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* VISÃO DO ANO TODO */
+    .year-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 16px;
+    }
+
+    .year-month-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 14px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .year-month-card:hover {
+      border-color: var(--accent-beige);
+      background: #252525;
+    }
+
+    .year-month-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding: 2px 4px;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-beige-light);
+      text-transform: capitalize;
+    }
+
+    .year-month-header:hover {
+      color: var(--text-white);
+    }
+
+    .year-month-total {
+      font-size: 0.72rem;
+      color: var(--accent-beige);
+      font-weight: 600;
+    }
+
+    .year-mini-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      margin-bottom: 4px;
+      text-align: center;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+
+    .year-mini-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+    }
+
+    .year-mini-day {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      border-radius: 4px;
+      color: var(--text-muted);
+      background: #141414;
+      cursor: pointer;
+    }
+
+    .year-mini-day:hover:not(.empty) {
+      outline: 1px solid var(--accent-beige);
+    }
+
+    .year-mini-day.empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    .year-mini-day.has-study {
+      background: var(--accent-beige);
+      color: #0e0e0e;
+      font-weight: 700;
+    }
+
+    .year-mini-day.is-today {
+      outline: 1.5px solid var(--text-white);
+    }
+
+    .year-mini-day.is-selected {
+      outline: 2px solid var(--text-white);
+    }
+
+    /* TELA 2: HORAS POR MATÉRIA */
+    .total-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-white);
+      padding: 20px 26px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+    }
+
+    .subjects-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 18px;
+    }
+
+    .subject-card {
+      background: var(--bg-elevated);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .subject-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .subject-card-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--text-beige-light);
+    }
+
+    .subject-card-hours {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--text-white);
+    }
+
+    .subject-card-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .subject-bar-bg {
+      height: 7px;
+      background: #101010;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .subject-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: var(--accent-beige);
+      transition: width 0.4s ease;
+    }
+
+    /* TELA 3: HISTÓRICO & ASSUNTOS POR MATÉRIA */
+    .history-groups-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .history-day-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-day-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 2px 2px;
+    }
+
+    .history-day-badge {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-beige-light);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-day-line {
+      flex: 1;
+      height: 1px;
+      background: var(--border-subtle);
+    }
+
+    .history-day-total {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .activity-list {
+      background: var(--bg-elevated);
+      border-radius: 10px;
+      padding: 4px 16px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .activity-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 4px;
+      border-bottom: 1px solid #282828;
+    }
+
+    .activity-item:last-child {
+      border-bottom: none;
+    }
+
+    .subject-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .drag-dot-handle {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      cursor: grab;
+      touch-action: none;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .drag-dot-handle:hover {
+      transform: scale(1.22);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
+    }
+
+    .drag-dot-handle:active,
+    .drag-dot-handle.dragging-dot {
+      cursor: grabbing;
+      transform: scale(1.28);
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.28);
+    }
+
+    .topic-subject-item.dragging-item {
+      opacity: 0.45;
+      background: rgba(255, 255, 255, 0.09);
+      border-radius: 8px;
+    }
+
+    .topic-subject-item.drag-over-top {
+      box-shadow: inset 0 2px 0 var(--accent-beige);
+    }
+
+    .topic-subject-item.drag-over-bottom {
+      box-shadow: inset 0 -2px 0 var(--accent-beige);
+    }
+
+    body.reordering-subjects,
+    body.reordering-subjects * {
+      user-select: none !important;
+      cursor: grabbing !important;
+    }
+
+    body.reordering-subjects .topic-subject-item:not(.dragging-item):hover {
+      background: transparent !important;
+    }
+
+    body.reordering-subjects .topic-subject-item:not(.dragging-item) .topic-subject-label {
+      color: var(--text-white) !important;
+    }
+
+    body.reordering-subjects .drag-dot-handle:not(.dragging-dot):hover {
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    .subject-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-white);
+    }
+
+    .subject-topic {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .time-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.85rem;
+      color: var(--text-beige);
+    }
+
+    .btn-delete-small {
+      background: transparent;
+      border: none;
+      color: #9e9e9e;
+      cursor: pointer;
+      font-size: 0.9rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .btn-delete-small:hover {
+      background: #2b2b2b;
+      color: #ffffff;
+    }
+
+    .empty-state {
+      text-align: center;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      padding: 24px 0;
+    }
+
+    /* DIVISÃO LIMPA POR LINHA: MATÉRIAS À ESQUERDA, ASSUNTOS À DIREITA */
+    .topics-split-box {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      background: var(--bg-card);
+      flex: 1;
+      height: 560px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .topics-subjects-col {
+      border-right: 1px solid var(--border-subtle);
+      overflow-y: auto;
+      padding: 16px 24px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .topic-subject-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 10px;
+      border-bottom: 1px solid #242424;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .topic-subject-item:last-child {
+      border-bottom: none;
+    }
+
+    .topic-subject-item:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .topic-subject-item.active .topic-subject-label {
+      color: var(--text-white);
+    }
+
+    .topic-subject-item.active {
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 8px;
+    }
+
+    .topic-subject-badge-done {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--done-green);
+      background: var(--done-green-bg);
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    /* COLUNA DIREITA INTEIRA ROLÁVEL */
+    .topics-detail-col {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 24px 32px 36px 32px;
+      position: relative;
+    }
+
+    .topics-detail-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #282828;
+      flex-shrink: 0;
+    }
+
+    .topics-detail-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .completed-subject-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-beige-light);
+      transition: 0.15s;
+    }
+
+    .completed-subject-toggle.is-done {
+      border-color: var(--done-green);
+      background: var(--done-green-bg);
+      color: #dcfce7;
+    }
+
+    .edit-topic-panel-btn {
+      background: var(--bg-elevated);
+      color: var(--text-beige-light);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .edit-topic-panel-btn:hover,
+    .edit-topic-panel-btn.active {
+      background: var(--accent-beige);
+      color: #0e0e0e;
+      border-color: var(--accent-beige);
+      font-weight: 700;
+    }
+
+    /* MINI ABA DE EDIÇÃO DE ASSUNTO E SUBPASTA */
+    .topic-editor-popover {
+      display: none;
+      background: #121212;
+      border: 1px solid #333333;
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      flex-shrink: 0;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .topic-editor-popover.open {
+      display: block;
+    }
+
+    .topic-editor-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .topic-editor-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text-beige-light);
+    }
+
+    .topic-editor-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    .topic-editor-close:hover {
+      color: var(--text-white);
+    }
+
+    .topic-editor-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .topic-editor-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .topic-editor-field label {
+      font-size: 0.78rem;
+      color: var(--text-beige);
+      font-weight: 500;
+    }
+
+    .btn-minimal-sub {
+      background: #222222;
+      color: var(--text-beige-light);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      align-self: flex-end;
+      transition: 0.15s;
+    }
+
+    .btn-minimal-sub:hover,
+    .btn-minimal-sub.active {
+      color: #0e0e0e;
+      border-color: var(--accent-beige);
+      background: var(--accent-beige);
+    }
+
+    .topic-editor-sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 10px;
+    }
+
+    .topic-editor-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid #242424;
+    }
+
+    .topic-editor-btns-left,
+    .topic-editor-btns-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-mini-action {
+      background: #1e1e1e;
+      color: var(--text-white);
+      border: 1px solid #333333;
+      border-radius: 7px;
+      padding: 7px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-mini-action:hover {
+      border-color: var(--accent-beige);
+      color: var(--text-beige-light);
+    }
+
+    .btn-mini-primary {
+      background: var(--accent-beige);
+      color: #0e0e0e;
+      border: none;
+      border-radius: 7px;
+      padding: 7px 16px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-mini-primary:hover {
+      background: var(--accent-beige-hover);
+    }
+
+    .btn-mini-danger {
+      background: rgba(127, 29, 29, 0.35);
+      color: #f87171;
+      border: 1px solid rgba(185, 28, 28, 0.55);
+      border-radius: 7px;
+      padding: 7px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-mini-danger:hover {
+      background: rgba(153, 27, 27, 0.55);
+      color: #fca5a5;
+    }
+
+    .add-topic-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-shrink: 0;
+    }
+
+    .add-topic-btn {
+      background: var(--accent-beige);
+      color: #0e0e0e;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+      white-space: nowrap;
+    }
+
+    .add-topic-btn:hover {
+      background: var(--accent-beige-hover);
+    }
+
+    .topics-scroll-list {
+      flex-shrink: 0;
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topic-checklist-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 6px;
+      border-bottom: 1px solid #242424;
+    }
+
+    .topic-checklist-item.is-subtopic {
+      padding-left: 34px;
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .topic-checklist-item:last-child {
+      border-bottom: none;
+    }
+
+    .topic-item-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .topic-expand-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      user-select: none;
+      min-width: 0;
+    }
+
+    .topic-caret-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-beige);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      flex-shrink: 0;
+      transition: transform 0.16s ease, color 0.15s ease;
+    }
+
+    .topic-caret-btn:hover {
+      color: var(--text-white);
+    }
+
+    .topic-caret-btn.expanded {
+      transform: rotate(90deg);
+      color: var(--text-white);
+    }
+
+    .subtopic-indent-bar {
+      width: 10px;
+      height: 10px;
+      border-left: 1.5px solid var(--text-muted);
+      border-bottom: 1.5px solid var(--text-muted);
+      border-bottom-left-radius: 3px;
+      flex-shrink: 0;
+      margin-top: -3px;
+    }
+
+    .topic-item-title {
+      font-size: 0.94rem;
+      font-weight: 500;
+      color: var(--text-white);
+    }
+
+    .topic-item-title.is-done {
+      color: #86efac;
+      text-decoration: line-through;
+      opacity: 0.85;
+    }
+
+    .topic-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .green-square-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 2px solid #4d4d4d;
+      background: #101010;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .green-square-btn:hover {
+      border-color: var(--done-green);
+    }
+
+    .green-square-btn.checked {
+      background: var(--done-green);
+      border-color: var(--done-green);
+    }
+
+    .green-square-btn.checked::after {
+      content: '';
+      width: 5px;
+      height: 10px;
+      border: solid #0b190f;
+      border-width: 0 2.2px 2.2px 0;
+      transform: rotate(42deg);
+      margin-top: -2px;
+    }
+
+    /* Barra de rolagem discreta */
+    .topics-subjects-col::-webkit-scrollbar,
+    .topics-detail-col::-webkit-scrollbar,
+    #fullHistoryContainer::-webkit-scrollbar,
+    #calendarScrollBody::-webkit-scrollbar,
+    .day-modal-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .topics-subjects-col::-webkit-scrollbar-track,
+    .topics-detail-col::-webkit-scrollbar-track,
+    #fullHistoryContainer::-webkit-scrollbar-track,
+    #calendarScrollBody::-webkit-scrollbar-track,
+    .day-modal-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .topics-subjects-col::-webkit-scrollbar-thumb,
+    .topics-detail-col::-webkit-scrollbar-thumb,
+    #fullHistoryContainer::-webkit-scrollbar-thumb,
+    #calendarScrollBody::-webkit-scrollbar-thumb,
+    .day-modal-list::-webkit-scrollbar-thumb {
+      background: #333333;
+      border-radius: 99px;
+    }
+
+    .topics-subjects-col::-webkit-scrollbar-thumb:hover,
+    .topics-detail-col::-webkit-scrollbar-thumb:hover,
+    #fullHistoryContainer::-webkit-scrollbar-thumb:hover,
+    #calendarScrollBody::-webkit-scrollbar-thumb:hover,
+    .day-modal-list::-webkit-scrollbar-thumb:hover {
+      background: #4e4e4e;
+    }
+
+    /* TELA METAS */
+    .goals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .goal-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .goal-card.goal-mode-m.goal-state-unmet {
+      border-color: rgba(239, 68, 68, 0.44);
+      background: linear-gradient(135deg, rgba(185, 28, 28, 0.16), var(--bg-elevated) 72%);
+    }
+
+    .goal-card.goal-mode-x.goal-state-unmet {
+      border-color: rgba(248, 113, 113, 0.68);
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.28), rgba(127, 29, 29, 0.12) 68%, var(--bg-elevated) 100%);
+      box-shadow: 0 0 24px rgba(220, 38, 38, 0.16);
+    }
+
+    .goal-card.goal-mode-m.goal-state-met {
+      border-color: color-mix(in srgb, var(--goal-success) 46%, transparent);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--goal-success) 16%, transparent), var(--bg-elevated) 72%);
+    }
+
+    .goal-card.goal-mode-x.goal-state-met {
+      border-color: color-mix(in srgb, var(--goal-success) 70%, transparent);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--goal-success) 28%, transparent), color-mix(in srgb, var(--goal-success) 12%, transparent) 68%, var(--bg-elevated) 100%);
+      box-shadow: 0 0 24px color-mix(in srgb, var(--goal-success) 18%, transparent);
+    }
+
+    .goal-card.goal-state-unmet:not(.goal-mode-n) .goal-card-label,
+    .goal-card.goal-state-unmet:not(.goal-mode-n) .subject-card-meta {
+      color: #fca5a5;
+    }
+
+    .goal-card.goal-state-met:not(.goal-mode-n) .goal-card-label,
+    .goal-card.goal-state-met:not(.goal-mode-n) .subject-card-meta {
+      color: color-mix(in srgb, var(--goal-success) 75%, #e5e7eb 25%);
+    }
+
+    .goal-card.goal-state-unmet:not(.goal-mode-n) .subject-bar-fill {
+      background: #ef4444;
+    }
+
+    .goal-card.goal-state-met:not(.goal-mode-n) .subject-bar-fill {
+      background: var(--goal-success);
+    }
+
+    .goal-card-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .goal-card-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--text-beige-light);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .goal-form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+
+    .completed-color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .completed-color-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .completed-color-switch {
+      display: inline-flex;
+      background: #0f0f0f;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .completed-color-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .completed-color-btn.active.green {
+      background: rgba(34, 197, 94, 0.22);
+      color: #86efac;
+    }
+
+    .completed-color-btn.active.blue {
+      background: rgba(59, 130, 246, 0.24);
+      color: #93c5fd;
+    }
+
+    /* COLUNA VERTICAL ESQUERDA FIXA (CRONÔMETRO PRETO) */
+    .left-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 310px;
+      background: #050505;
+      border-right: 1px solid #1e1e1e;
+      padding: 20px 20px 12px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 110;
+      overflow-y: auto;
+    }
+
+    .sidebar-top {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sidebar-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 12px;
+    }
+
+    .sidebar-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-beige-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #1e1e1e;
+    }
+
+    .timer-box {
+      background: #000000;
+      border-radius: 12px;
+      padding: 20px 14px;
+      text-align: center;
+      border: 1px solid #222222;
+    }
+
+    .timer-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .timer-display {
+      color: var(--text-beige-light);
+      font-size: 2.2rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1.5px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-group label {
+      font-size: 0.8rem;
+      color: var(--text-beige);
+      font-weight: 500;
+    }
+
+    .time-inputs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    select, input[type="text"], input[type="date"], input[type="number"] {
+      width: 100%;
+      background: #111111;
+      border: 1px solid #242424;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      color: var(--text-white);
+      outline: none;
+    }
+
+    input[type="date"] {
+      color-scheme: dark;
+    }
+
+    select:focus, input[type="text"]:focus, input[type="date"]:focus, input[type="number"]:focus {
+      border-color: var(--accent-beige);
+    }
+
+    .btn-action {
+      width: 100%;
+      background: var(--accent-beige);
+      color: #0e0e0e;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+
+    .btn-action:hover {
+      background: var(--accent-beige-hover);
+    }
+
+    .btn-danger-sidebar {
+      width: 100%;
+      background: rgba(127, 29, 29, 0.28);
+      color: #fca5a5;
+      border: 1px solid rgba(185, 28, 28, 0.5);
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+
+    .btn-danger-sidebar.visible {
+      display: flex;
+    }
+
+    .btn-danger-sidebar:hover {
+      background: rgba(153, 27, 27, 0.45);
+      color: #ffffff;
+    }
+
+    .btn-save {
+      background: var(--text-white);
+      color: #0e0e0e;
+      display: none;
+    }
+
+    .btn-save:hover {
+      background: #e2e2e2;
+    }
+
+    .btn-save.visible {
+      display: flex;
+    }
+
+    .btn-reset-timer {
+      width: 100%;
+      background: #090909;
+      color: var(--text-beige);
+      border: 1px solid #242424;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+
+    .btn-reset-timer.visible {
+      display: flex;
+    }
+
+    .btn-reset-timer:hover {
+      background: #141414;
+      border-color: var(--accent-beige);
+      color: var(--text-white);
+    }
+
+    .btn-secondary-sidebar {
+      width: 100%;
+      background: #090909;
+      color: var(--text-beige);
+      border: 1px solid #242424;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+
+    .btn-secondary-sidebar:hover {
+      background: #141414;
+      color: var(--text-white);
+    }
+
+    /* BARRA INFERIOR FINA DE NAVEGAÇÃO + SELETOR N/M/X NO CANTO DIREITO */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 310px;
+      right: 0;
+      height: 36px;
+      background: rgba(12, 12, 12, 0.98);
+      backdrop-filter: blur(6px);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 14px;
+      z-index: 120;
+    }
+
+    .bottom-nav-links {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      overflow-x: auto;
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      border-radius: 6px;
+      padding: 4px 12px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: 0.15s;
+    }
+
+    .nav-btn:hover {
+      background: #202020;
+      color: var(--text-white);
+    }
+
+    .nav-btn.active {
+      background: var(--accent-beige);
+      color: #0e0e0e;
+    }
+
+    .bottom-right-tools {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nmx-bar-inline {
+      display: none;
+      align-items: center;
+      background: #0f0f0f;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 1px;
+    }
+
+    .nmx-bar-inline.open {
+      display: inline-flex;
+    }
+
+    .nmx-opt-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .nmx-opt-btn:hover {
+      color: var(--text-white);
+    }
+
+    .nmx-opt-btn.active {
+      background: var(--accent-beige);
+      color: #0e0e0e;
+    }
+
+    .bottom-dots-btn {
+      background: var(--bg-elevated);
+      color: var(--text-beige-light);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .bottom-dots-btn:hover,
+    .bottom-dots-btn.active {
+      background: #282828;
+      border-color: var(--accent-beige);
+      color: var(--text-white);
+    }
+
+    /* Modal Nova Matéria */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #171717;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-white);
+      padding: 24px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .modal h3 {
+      margin-bottom: 16px;
+      font-size: 1.1rem;
+      color: var(--text-beige-light);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+      color: var(--text-beige);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn-cancel {
+      background: #262626;
+      color: var(--text-white);
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-confirm {
+      background: var(--accent-beige);
+      color: #0e0e0e;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    /* Responsividade */
+    @media (max-width: 900px) {
+      .dashboard-goals-strip {
+        grid-template-columns: 1fr;
+      }
+      body.dashboard-compact-mode {
+        height: auto;
+        overflow-y: auto;
+      }
+      body.dashboard-compact-mode #view-dashboard {
+        height: auto;
+      }
+      body.history-red-box-mode,
+      body.calendar-red-box-mode,
+      body.topics-focus-mode,
+      body.calendar-focus-mode {
+        overflow-y: auto;
+        height: auto;
+      }
+      body.history-red-box-mode #view-history,
+      body.history-red-box-mode #historyMainCard,
+      body.calendar-red-box-mode #view-calendar,
+      body.calendar-red-box-mode #calendarMainCard {
+        height: auto;
+        min-height: calc(100vh - 42px);
+      }
+      body.history-red-box-mode #historyCardHeader,
+      body.history-red-box-mode #fullHistoryContainer,
+      body.calendar-red-box-mode #calendarCardHeader,
+      body.calendar-red-box-mode #calendarScrollBody {
+        padding: 16px 20px;
+      }
+      body.topics-focus-mode #view-history,
+      body.topics-focus-mode #historyMainCard,
+      body.calendar-focus-mode #view-calendar,
+      body.calendar-focus-mode #calendarMainCard {
+        height: auto;
+        min-height: 100vh;
+      }
+      body.topics-focus-mode #historyCardHeader,
+      body.calendar-focus-mode #calendarCardHeader,
+      body.calendar-focus-mode #calendarScrollBody {
+        padding: 16px 20px;
+      }
+      .topics-split-box {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .topics-subjects-col {
+        border-right: none;
+        border-bottom: 1px solid var(--border-subtle);
+        max-height: 220px;
+        padding: 12px 20px;
+      }
+      .topics-detail-col {
+        padding: 20px;
+        height: auto;
+      }
+      .topic-editor-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      body,
+      body.dashboard-compact-mode {
+        padding: 16px 16px 52px 16px;
+        height: auto;
+        overflow-y: auto;
+      }
+      body.dashboard-compact-mode #view-dashboard {
+        height: auto;
+      }
+      body.history-red-box-mode,
+      body.calendar-red-box-mode {
+        padding: 0 0 40px 0;
+        height: auto;
+        min-height: 100vh;
+      }
+      body.history-red-box-mode #view-history,
+      body.history-red-box-mode #historyMainCard,
+      body.calendar-red-box-mode #view-calendar,
+      body.calendar-red-box-mode #calendarMainCard {
+        min-height: calc(100vh - 40px);
+      }
+      body.topics-focus-mode,
+      body.calendar-focus-mode {
+        padding: 0;
+        height: auto;
+        min-height: 100vh;
+      }
+      .left-sidebar {
+        position: static;
+        width: 100%;
+        padding: 20px;
+        border-radius: 12px;
+        border-right: none;
+        border: 1px solid #222222;
+        margin-bottom: 16px;
+      }
+      .bottom-nav {
+        left: 0;
+        height: 40px;
+        padding: 0 8px;
+        justify-content: space-between;
+      }
+      .bottom-nav-links {
+        gap: 4px;
+        max-width: calc(100vw - 128px);
+      }
+      .nav-btn {
+        padding: 5px 8px;
+        font-size: 0.73rem;
+      }
+      .bottom-right-tools {
+        right: 8px;
+        gap: 4px;
+      }
+      .nmx-opt-btn {
+        padding: 3px 6px;
+        font-size: 0.7rem;
+      }
+      .bar-chart-wrapper {
+        min-height: 240px;
+      }
+      .month-day-cell {
+        min-height: 58px;
+        padding: 6px;
+      }
+      .btn-back-home {
+        top: 16px;
+        left: 16px;
+        padding: 8px 12px;
+        font-size: 0.82rem;
+      }
+      .day-modal-card {
+        padding: 18px 18px 16px 18px;
+      }
+      .day-modal-date {
+        font-size: 1.25rem;
+      }
+      .day-modal-row {
+        flex-wrap: wrap;
+        padding: 14px 6px;
+      }
+      .day-modal-right {
+        width: 100%;
+        justify-content: flex-end;
+        gap: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MODO FOCO EM TELA CHEIA -->
+  <div class="fullscreen-focus-overlay" id="fullscreenOverlay">
+    <button class="btn-back-home" id="backToHomeBtn">Voltar para tela inicial</button>
+
+    <div class="focus-center-box" id="focusCenterBox">
+      <div class="focus-timer-huge" id="focusTimerDisplay">00:00:00</div>
+    </div>
+
+    <div class="focus-bottom-controls" id="focusBottomControls">
+      <button class="focus-btn-main" id="focusStartPauseBtn">Iniciar</button>
+      <button class="focus-btn-reset" id="focusResetBtn">Resetar</button>
+    </div>
+  </div>
+
+  <!-- COLUNA VERTICAL ESQUERDA (CRONÔMETRO / ADICIONAR OU EDITAR ATIVIDADE) -->
+  <aside class="left-sidebar">
+    <div id="timerSidebarMode" class="sidebar-top">
+      <div class="sidebar-title">Cronômetro de Estudo</div>
+
+      <div class="timer-box">
+        <div class="timer-label">Tempo Líquido</div>
+        <div class="timer-display" id="timerDisplay">00:00:00</div>
+      </div>
+
+      <div class="field-group">
+        <label for="subjectSelect">Matéria</label>
+        <select id="subjectSelect">
+          <option value="">Escolha uma matéria</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="topicInput">Conteúdo / Assunto</label>
+        <input type="text" id="topicInput" placeholder="Digite o assunto..." />
+      </div>
+
+      <button class="btn-action" id="startPauseBtn">Iniciar</button>
+      <button class="btn-action btn-save" id="finishBtn">Finalizar e Salvar</button>
+      <button class="btn-reset-timer" id="resetTimerBtn">Resetar</button>
+    </div>
+
+    <div id="manualActivitySidebarMode" class="sidebar-top" style="display: none;">
+      <div class="sidebar-title" id="manualSidebarTitle">Adicionar Atividade</div>
+
+      <div class="field-group">
+        <label for="manualDateInput">Dia</label>
+        <input type="date" id="manualDateInput" />
+      </div>
+
+      <div class="time-inputs-row">
+        <div class="field-group">
+          <label for="manualHoursInput">Horas</label>
+          <input type="number" id="manualHoursInput" min="0" max="23" value="0" />
+        </div>
+        <div class="field-group">
+          <label for="manualMinutesInput">Minutos</label>
+          <input type="number" id="manualMinutesInput" min="0" max="59" value="30" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="manualSubjectSelect">Matéria</label>
+        <select id="manualSubjectSelect">
+          <option value="">Escolha uma matéria</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="manualTopicInput">Conteúdo / Assunto</label>
+        <input type="text" id="manualTopicInput" placeholder="Digite o assunto..." />
+      </div>
+
+      <button class="btn-action" id="saveManualActivityBtn">Salvar atividade</button>
+      <button class="btn-danger-sidebar" id="deleteEditingSessionBtn">Excluir atividade</button>
+      <button class="btn-secondary-sidebar" id="cancelManualActivityBtn">Voltar ao cronômetro</button>
+    </div>
+
+    <div class="sidebar-bottom">
+      <button class="btn-secondary-sidebar" id="openModalBtn">Nova matéria</button>
+      <button class="btn-secondary-sidebar" id="enterFullscreenBtn">Tela cheia</button>
+    </div>
+  </aside>
+
+  <!-- TELA 1: GRÁFICO DE TORRES + METAS COMPACTAS ABAIXO -->
+  <main id="view-dashboard" class="view-section active">
+    <div class="card" id="dashboardMainCard">
+      <div class="card-header">
+        <div class="card-title">Ritmo de Estudo</div>
+        <div class="chart-controls">
+          <div class="card-subtitle" id="weekTotalLabel">Total no período: 0s</div>
+          <div class="range-switch">
+            <button class="range-btn active" data-days="7">7 dias</button>
+            <button class="range-btn" data-days="14">14 dias</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bar-chart-wrapper">
+        <div class="y-axis-col" id="yAxisCol">
+          <div class="y-axis-plot" id="yAxisPlot"></div>
+        </div>
+        <div class="bar-plot-area">
+          <div class="towers-box" id="towersBox">
+            <div class="daily-goal-line" id="dailyGoalLine"></div>
+            <div class="daily-goal-badge" id="dailyGoalBadge">Meta do dia: 2h</div>
+          </div>
+          <div class="x-axis-towers" id="xAxisTowers"></div>
+        </div>
+      </div>
+
+      <div class="dashboard-goals-strip" id="dashboardGoalsStrip">
+        <div class="mini-goal-box" id="chartDailyGoalBox">
+          <div class="mini-goal-top">
+            <span class="mini-goal-title">Meta Diária</span>
+            <span class="mini-goal-numbers" id="chartDailyGoalNumbers">0s / 2h</span>
+          </div>
+          <div class="mini-goal-bar-bg">
+            <div class="mini-goal-bar-fill" id="chartDailyGoalBar"></div>
+          </div>
+          <div class="mini-goal-bottom">
+            <span id="chartDailyGoalPct">0% concluído hoje</span>
+            <span id="chartDailyGoalRem">Restam 2h</span>
+          </div>
+        </div>
+
+        <div class="mini-goal-box" id="chartWeeklyGoalBox">
+          <div class="mini-goal-top">
+            <span class="mini-goal-title">Meta Semanal (7 dias)</span>
+            <span class="mini-goal-numbers" id="chartWeeklyGoalNumbers">0s / 15h</span>
+          </div>
+          <div class="mini-goal-bar-bg">
+            <div class="mini-goal-bar-fill" id="chartWeeklyGoalBar"></div>
+          </div>
+          <div class="mini-goal-bottom">
+            <span id="chartWeeklyGoalPct">0% concluído na semana</span>
+            <span id="chartWeeklyGoalRem">Restam 15h</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- TELA CALENDÁRIO (MENSAL / ANUAL) -->
+  <section id="view-calendar" class="view-section">
+    <div class="card" id="calendarMainCard">
+      <div class="card-header" id="calendarCardHeader">
+        <div class="card-title">Calendário de Estudos</div>
+        <div class="card-subtitle" id="calendarSummaryLabel">Total no mês: 0s</div>
+      </div>
+
+      <div id="calendarScrollBody">
+        <div class="calendar-top-bar">
+          <div class="calendar-nav-group">
+            <button class="cal-arrow-btn" id="calPrevBtn">&lt;</button>
+            <div class="cal-period-title" id="calPeriodTitle">Novembro 2026</div>
+            <button class="cal-arrow-btn" id="calNextBtn">&gt;</button>
+          </div>
+
+          <div class="cal-actions-group">
+            <button class="cal-add-btn" id="openManualActivityBtn">Adicionar atividade</button>
+            <button class="cal-mode-btn" id="toggleYearViewBtn">Ver calendário do ano todo</button>
+          </div>
+        </div>
+
+        <div id="monthCalendarContainer">
+          <div class="month-weekdays">
+            <div class="month-weekday">Dom</div>
+            <div class="month-weekday">Seg</div>
+            <div class="month-weekday">Ter</div>
+            <div class="month-weekday">Qua</div>
+            <div class="month-weekday">Qui</div>
+            <div class="month-weekday">Sex</div>
+            <div class="month-weekday">Sáb</div>
+          </div>
+          <div class="month-days-grid" id="monthDaysGrid"></div>
+        </div>
+
+        <div id="yearCalendarContainer" style="display: none;">
+          <div class="year-grid" id="yearGrid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL DE DETALHES DO DIA CLICADO NO CALENDÁRIO -->
+  <div class="day-modal-overlay" id="dayModalOverlay" role="dialog" aria-modal="true" aria-labelledby="dayModalTitle">
+    <div class="day-modal-card" id="dayModalCard">
+      <div class="day-modal-header">
+        <div class="day-modal-date" id="dayModalTitle">28/11/2026</div>
+        <button type="button" class="day-modal-close-x" id="dayModalCloseX" aria-label="Fechar janela">&times;</button>
+      </div>
+
+      <div class="day-modal-list" id="dayModalSessions"></div>
+
+      <div class="day-modal-footer">
+        <button type="button" class="day-modal-cancel-btn" id="dayModalCancelBtn">&times; Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TELA 2: HORAS ESTUDADAS POR MATÉRIA -->
+  <section id="view-subjects" class="view-section">
+    <div class="total-banner">
+      <div>
+        <div style="font-size: 0.85rem; color: var(--text-muted);">Tempo Total Acumulado</div>
+        <div style="font-size: 1.7rem; font-weight: 700; color: var(--text-beige-light); margin-top: 4px;" id="allTimeTotalDisplay">0s</div>
+      </div>
+      <div style="text-align: right;">
+        <div style="font-size: 0.85rem; color: var(--text-muted);">Sessões Concluídas</div>
+        <div style="font-size: 1.4rem; font-weight: 700; color: var(--text-white); margin-top: 4px;" id="allTimeSessionsCount">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Horas Estudadas por Matéria</div>
+      </div>
+      <div class="subjects-summary-grid" id="subjectsSummaryGrid"></div>
+    </div>
+  </section>
+
+  <!-- TELA 3: HISTÓRICO COMPLETO & ASSUNTOS POR MATÉRIA -->
+  <section id="view-history" class="view-section">
+    <div class="card" id="historyMainCard">
+      <div class="card-header" id="historyCardHeader">
+        <div class="card-title" id="historyCardTitle">Histórico Completo de Sessões</div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="header-action-btn primary" id="openTopicsBySubjectBtn">Assuntos por matéria</button>
+          <button class="header-action-btn" id="backToFullHistoryBtn" style="display: none;">Voltar ao histórico</button>
+        </div>
+      </div>
+
+      <div id="fullHistoryContainer">
+        <div id="fullHistoryList"></div>
+      </div>
+
+      <div id="topicsBySubjectContainer" style="display: none;">
+        <div class="topics-split-box">
+          <!-- ESQUERDA: MATÉRIAS -->
+          <div class="topics-subjects-col" id="topicsSubjectsList"></div>
+
+          <!-- DIREITA: ASSUNTOS DA MATÉRIA SELECIONADA -->
+          <div class="topics-detail-col" id="topicsDetailCol">
+            <div class="topics-detail-top">
+              <div>
+                <div style="font-size: 1.05rem; font-weight: 700; color: var(--text-beige-light);" id="selectedTopicSubjectTitle">Selecione uma matéria</div>
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;" id="selectedTopicSubjectProgress">0 de 0 assuntos concluídos</div>
+              </div>
+
+              <div class="topics-detail-actions">
+                <div class="completed-subject-toggle" id="toggleSubjectCompletedBtn" role="button" tabindex="0">
+                  <span class="green-square-btn" id="subjectCompletedSquare"></span>
+                  <span>Matéria concluída</span>
+                </div>
+                <button type="button" class="edit-topic-panel-btn" id="toggleEditTopicPopoverBtn">Editar</button>
+              </div>
+            </div>
+
+            <!-- MINI ABA DE EDIÇÃO DE ASSUNTO E SUBPASTA -->
+            <div class="topic-editor-popover" id="topicEditorPopover">
+              <div class="topic-editor-header">
+                <span class="topic-editor-title">Editar Assunto e Subpasta</span>
+                <button type="button" class="topic-editor-close" id="closeTopicEditorBtn">Fechar</button>
+              </div>
+
+              <div class="topic-editor-grid">
+                <div class="topic-editor-field">
+                  <label for="editSelectTopic">Escolha o assunto da matéria</label>
+                  <select id="editSelectTopic"></select>
+                </div>
+
+                <div class="topic-editor-field">
+                  <label for="editTopicNameInput">Nome do assunto</label>
+                  <input type="text" id="editTopicNameInput" placeholder="Nome do assunto..." />
+                </div>
+
+                <div class="topic-editor-field" id="subfolderNameField" style="display: none;">
+                  <label for="editSubfolderNameInput">Nome da subpasta (criar ou renomear)</label>
+                  <input type="text" id="editSubfolderNameInput" placeholder="Nome da subpasta..." />
+                </div>
+
+                <div class="topic-editor-field" id="subfolderSelectField" style="display: none;">
+                  <label for="editSelectSubfolder">Subpasta do assunto escolhido</label>
+                  <select id="editSelectSubfolder"></select>
+                </div>
+              </div>
+
+              <div class="topic-editor-sub-row" id="subfolderSelectorTriggerWrap" style="display: none;">
+                <button type="button" class="btn-minimal-sub" id="toggleSubfolderSelectBtn">Selecionar subpasta</button>
+              </div>
+
+              <div class="topic-editor-actions">
+                <div class="topic-editor-btns-left">
+                  <button type="button" class="btn-mini-action" id="createSubfolderForTopicBtn">Criar subpasta</button>
+                  <button type="button" class="btn-mini-primary" id="saveTopicAndSubfolderBtn">Salvar</button>
+                </div>
+                <div class="topic-editor-btns-right">
+                  <button type="button" class="btn-mini-danger" id="deleteSelectedSubfolderBtn" style="display: none;">Excluir subpasta</button>
+                  <button type="button" class="btn-mini-danger" id="deleteSelectedTopicBtn">Excluir assunto</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="add-topic-row">
+              <input type="text" id="newSubjectTopicInput" placeholder="Adicionar novo assunto desta matéria..." />
+              <button type="button" class="add-topic-btn" id="addSubjectTopicBtn">Adicionar</button>
+            </div>
+
+            <div class="topics-scroll-list" id="selectedSubjectTopicsList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TELA 4: METAS -->
+  <section id="view-goals" class="view-section">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Metas de Estudo</div>
+      </div>
+
+      <div class="goals-grid">
+        <div class="goal-card" id="pageDailyGoalCard">
+          <div class="goal-card-label">Meta Diária</div>
+          <div class="goal-card-value" id="dailyGoalProgressText">0s / 2h</div>
+          <div class="subject-bar-bg">
+            <div class="subject-bar-fill" id="dailyGoalBar" style="width: 0%;"></div>
+          </div>
+          <div class="subject-card-meta">
+            <span id="dailyGoalPctText">0% concluído hoje</span>
+            <span id="dailyGoalRemainingText">Restam 2h</span>
+          </div>
+        </div>
+
+        <div class="goal-card" id="pageWeeklyGoalCard">
+          <div class="goal-card-label">Meta Semanal (7 dias)</div>
+          <div class="goal-card-value" id="weeklyGoalProgressText">0s / 15h</div>
+          <div class="subject-bar-bg">
+            <div class="subject-bar-fill" id="weeklyGoalBar" style="width: 0%;"></div>
+          </div>
+          <div class="subject-card-meta">
+            <span id="weeklyGoalPctText">0% concluído na semana</span>
+            <span id="weeklyGoalRemainingText">Restam 15h</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="goal-form-row">
+        <div class="field-group">
+          <label for="dailyGoalHoursInput">Meta diária (horas)</label>
+          <input type="number" id="dailyGoalHoursInput" min="0" max="24" step="0.25" value="2" />
+        </div>
+        <div class="field-group">
+          <label for="weeklyGoalHoursInput">Meta semanal (horas)</label>
+          <input type="number" id="weeklyGoalHoursInput" min="0" max="120" step="0.5" value="15" />
+        </div>
+        <button class="btn-action" id="saveGoalsBtn" style="padding: 10px 16px;">Salvar metas</button>
+      </div>
+
+      <div class="completed-color-row">
+        <span class="completed-color-label">Cor ao bater a meta:</span>
+        <div class="completed-color-switch">
+          <button type="button" class="completed-color-btn green active" data-goal-color="green">Verde</button>
+          <button type="button" class="completed-color-btn blue" data-goal-color="blue">Azul</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BARRA INFERIOR FINA DE NAVEGAÇÃO -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-links">
+      <button class="nav-btn active" data-target="view-dashboard">Gráfico</button>
+      <button class="nav-btn" data-target="view-calendar">Calendário</button>
+      <button class="nav-btn" data-target="view-goals">Metas</button>
+      <button class="nav-btn" data-target="view-history">Histórico</button>
+      <button class="nav-btn" data-target="view-subjects">Horas por Matéria</button>
+    </div>
+
+    <div class="bottom-right-tools">
+      <div class="nmx-bar-inline" id="nmxBarInline">
+        <button type="button" class="nmx-opt-btn active" data-nmx="n" title="Neutro (sem cor de meta)">N</button>
+        <button type="button" class="nmx-opt-btn" data-nmx="m" title="Moderado (destaque suave)">M</button>
+        <button type="button" class="nmx-opt-btn" data-nmx="x" title="Intenso (destaque forte)">X</button>
+      </div>
+      <button type="button" class="bottom-dots-btn" id="toggleNmxBarBtn" title="Opções de intensidade da meta (N / M / X)" aria-label="Opções de intensidade da meta">...</button>
+    </div>
+  </nav>
+
+  <!-- MODAL NOVA MATÉRIA -->
+  <div class="modal-overlay" id="subjectModal">
+    <div class="modal">
+      <h3>Cadastrar Nova Matéria</h3>
+      <div class="form-group">
+        <label>Nome da matéria</label>
+        <input type="text" id="newSubjectName" placeholder="Nome da matéria..." />
+      </div>
+      <div class="form-group">
+        <label>Cor da etiqueta</label>
+        <input type="color" id="newSubjectColor" value="#d4d4d4" style="width: 60px; height: 36px; border: none; background: transparent; cursor: pointer;" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" id="closeModalBtn">Cancelar</button>
+        <button class="btn-confirm" id="saveSubjectBtn">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toLocalDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    const nowDate = new Date();
+    const todayStr = toLocalDateKey(nowDate);
+    const daysAgoStr = (days) => {
+      const d = new Date();
+      d.setDate(d.getDate() - days);
+      return toLocalDateKey(d);
+    };
+
+    const STORAGE_KEYS = {
+      subjects: 'study_v1_clean_subjects',
+      sessions: 'study_v1_clean_sessions',
+      goals: 'study_v1_clean_goals',
+      topicsProgress: 'study_v1_clean_topics_progress',
+      goalVisual: 'study_v1_goal_visual_prefs'
+    };
+
+    let subjects = JSON.parse(localStorage.getItem(STORAGE_KEYS.subjects));
+    if (!Array.isArray(subjects)) subjects = [];
+
+    let sessions = JSON.parse(localStorage.getItem(STORAGE_KEYS.sessions));
+    if (!Array.isArray(sessions)) sessions = [];
+
+    let goals = JSON.parse(localStorage.getItem(STORAGE_KEYS.goals)) || { dailyHours: 2, weeklyHours: 15 };
+
+    let goalVisualPrefs = JSON.parse(localStorage.getItem(STORAGE_KEYS.goalVisual)) || {
+      intensity: 'n',
+      completedColor: 'green',
+      menuOpen: false
+    };
+    if (!['n', 'm', 'x'].includes(goalVisualPrefs.intensity)) goalVisualPrefs.intensity = 'n';
+    if (!['green', 'blue'].includes(goalVisualPrefs.completedColor)) goalVisualPrefs.completedColor = 'green';
+
+    let topicsProgress = JSON.parse(localStorage.getItem(STORAGE_KEYS.topicsProgress)) || {
+      completedSubjects: {},
+      topicsBySubject: {},
+      deletedTopicKeys: []
+    };
+    if (!topicsProgress || typeof topicsProgress !== 'object') topicsProgress = {};
+    if (!topicsProgress.completedSubjects || typeof topicsProgress.completedSubjects !== 'object') topicsProgress.completedSubjects = {};
+    if (!topicsProgress.topicsBySubject || typeof topicsProgress.topicsBySubject !== 'object') topicsProgress.topicsBySubject = {};
+    if (!Array.isArray(topicsProgress.deletedTopicKeys)) topicsProgress.deletedTopicKeys = [];
+
+    let chartDaysRange = 7;
+    let currentChartMaxSec = 9000;
+
+    let isYearCalendarMode = false;
+    let isManualActivityMode = false;
+    let editingSessionId = null;
+    let isTopicsBySubjectMode = false;
+    let activeTopicsSubjectId = subjects[0] ? subjects[0].id : null;
+    let selectedEditTopicId = null;
+    let selectedEditSubfolderId = null;
+    let subfolderDraftVisibleForTopicId = null;
+    let subfolderPanelMinimizedForTopicId = null;
+    let subfolderSelectorOpen = false;
+    let expandedTopicIds = new Set();
+    let calYear = nowDate.getFullYear();
+    let calMonth = nowDate.getMonth();
+    let selectedDateKey = null;
+
+    let subjectDragState = null;
+    let suppressNextSubjectClickId = null;
+
+    let timerInterval = null;
+    let elapsedSeconds = 0;
+    let isRunning = false;
+    let sessionStartTime = null;
+    let lastTickTimestamp = null;
+
+    const subjectSelect = document.getElementById('subjectSelect');
+    const topicInput = document.getElementById('topicInput');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const startPauseBtn = document.getElementById('startPauseBtn');
+    const finishBtn = document.getElementById('finishBtn');
+    const resetTimerBtn = document.getElementById('resetTimerBtn');
+
+    const timerSidebarMode = document.getElementById('timerSidebarMode');
+    const manualActivitySidebarMode = document.getElementById('manualActivitySidebarMode');
+    const manualSidebarTitle = document.getElementById('manualSidebarTitle');
+    const openManualActivityBtn = document.getElementById('openManualActivityBtn');
+    const cancelManualActivityBtn = document.getElementById('cancelManualActivityBtn');
+    const saveManualActivityBtn = document.getElementById('saveManualActivityBtn');
+    const deleteEditingSessionBtn = document.getElementById('deleteEditingSessionBtn');
+    const manualDateInput = document.getElementById('manualDateInput');
+    const manualHoursInput = document.getElementById('manualHoursInput');
+    const manualMinutesInput = document.getElementById('manualMinutesInput');
+    const manualSubjectSelect = document.getElementById('manualSubjectSelect');
+    const manualTopicInput = document.getElementById('manualTopicInput');
+
+    const historyCardTitle = document.getElementById('historyCardTitle');
+    const openTopicsBySubjectBtn = document.getElementById('openTopicsBySubjectBtn');
+    const backToFullHistoryBtn = document.getElementById('backToFullHistoryBtn');
+    const fullHistoryContainer = document.getElementById('fullHistoryContainer');
+    const topicsBySubjectContainer = document.getElementById('topicsBySubjectContainer');
+    const topicsSubjectsList = document.getElementById('topicsSubjectsList');
+    const selectedTopicSubjectTitle = document.getElementById('selectedTopicSubjectTitle');
+    const selectedTopicSubjectProgress = document.getElementById('selectedTopicSubjectProgress');
+    const toggleSubjectCompletedBtn = document.getElementById('toggleSubjectCompletedBtn');
+    const subjectCompletedSquare = document.getElementById('subjectCompletedSquare');
+    const toggleEditTopicPopoverBtn = document.getElementById('toggleEditTopicPopoverBtn');
+    const topicEditorPopover = document.getElementById('topicEditorPopover');
+    const closeTopicEditorBtn = document.getElementById('closeTopicEditorBtn');
+    const editSelectTopic = document.getElementById('editSelectTopic');
+    const editTopicNameInput = document.getElementById('editTopicNameInput');
+    const subfolderSelectorTriggerWrap = document.getElementById('subfolderSelectorTriggerWrap');
+    const toggleSubfolderSelectBtn = document.getElementById('toggleSubfolderSelectBtn');
+    const subfolderSelectField = document.getElementById('subfolderSelectField');
+    const subfolderNameField = document.getElementById('subfolderNameField');
+    const editSelectSubfolder = document.getElementById('editSelectSubfolder');
+    const editSubfolderNameInput = document.getElementById('editSubfolderNameInput');
+    const createSubfolderForTopicBtn = document.getElementById('createSubfolderForTopicBtn');
+    const saveTopicAndSubfolderBtn = document.getElementById('saveTopicAndSubfolderBtn');
+    const deleteSelectedSubfolderBtn = document.getElementById('deleteSelectedSubfolderBtn');
+    const deleteSelectedTopicBtn = document.getElementById('deleteSelectedTopicBtn');
+    const newSubjectTopicInput = document.getElementById('newSubjectTopicInput');
+    const addSubjectTopicBtn = document.getElementById('addSubjectTopicBtn');
+    const selectedSubjectTopicsList = document.getElementById('selectedSubjectTopicsList');
+
+    const fullscreenOverlay = document.getElementById('fullscreenOverlay');
+    const focusCenterBox = document.getElementById('focusCenterBox');
+    const focusBottomControls = document.getElementById('focusBottomControls');
+    const enterFullscreenBtn = document.getElementById('enterFullscreenBtn');
+    const backToHomeBtn = document.getElementById('backToHomeBtn');
+    const focusTimerDisplay = document.getElementById('focusTimerDisplay');
+    const focusStartPauseBtn = document.getElementById('focusStartPauseBtn');
+    const focusResetBtn = document.getElementById('focusResetBtn');
+
+    const calPrevBtn = document.getElementById('calPrevBtn');
+    const calNextBtn = document.getElementById('calNextBtn');
+    const calPeriodTitle = document.getElementById('calPeriodTitle');
+    const toggleYearViewBtn = document.getElementById('toggleYearViewBtn');
+    const monthCalendarContainer = document.getElementById('monthCalendarContainer');
+    const yearCalendarContainer = document.getElementById('yearCalendarContainer');
+    const monthDaysGrid = document.getElementById('monthDaysGrid');
+    const yearGrid = document.getElementById('yearGrid');
+    const calendarSummaryLabel = document.getElementById('calendarSummaryLabel');
+
+    const dayModalOverlay = document.getElementById('dayModalOverlay');
+    const dayModalTitle = document.getElementById('dayModalTitle');
+    const dayModalSessions = document.getElementById('dayModalSessions');
+    const dayModalCloseX = document.getElementById('dayModalCloseX');
+    const dayModalCancelBtn = document.getElementById('dayModalCancelBtn');
+
+    const dailyGoalHoursInput = document.getElementById('dailyGoalHoursInput');
+    const weeklyGoalHoursInput = document.getElementById('weeklyGoalHoursInput');
+    const saveGoalsBtn = document.getElementById('saveGoalsBtn');
+
+    const toggleNmxBarBtn = document.getElementById('toggleNmxBarBtn');
+    const nmxBarInline = document.getElementById('nmxBarInline');
+
+    function saveGoalVisualPrefs() {
+      localStorage.setItem(STORAGE_KEYS.goalVisual, JSON.stringify(goalVisualPrefs));
+    }
+
+    function applyGoalCompletedPalette() {
+      const isBlue = goalVisualPrefs.completedColor === 'blue';
+      document.documentElement.style.setProperty('--goal-success', isBlue ? '#3b82f6' : '#22c55e');
+      document.documentElement.style.setProperty('--goal-success-soft', isBlue ? 'rgba(59, 130, 246, 0.16)' : 'rgba(34, 197, 94, 0.16)');
+      document.documentElement.style.setProperty('--goal-success-strong', isBlue ? 'rgba(37, 99, 235, 0.36)' : 'rgba(34, 197, 94, 0.34)');
+
+      document.querySelectorAll('.completed-color-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.goalColor === goalVisualPrefs.completedColor);
+      });
+    }
+
+    function syncNmxControlsUI() {
+      nmxBarInline.classList.toggle('open', Boolean(goalVisualPrefs.menuOpen));
+      toggleNmxBarBtn.classList.toggle('active', Boolean(goalVisualPrefs.menuOpen));
+
+      document.querySelectorAll('.nmx-opt-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.nmx === goalVisualPrefs.intensity);
+      });
+    }
+
+    function applyGoalVisualClasses(el, isMet) {
+      if (!el) return;
+      el.classList.remove('goal-mode-n', 'goal-mode-m', 'goal-mode-x', 'goal-state-met', 'goal-state-unmet');
+      const mode = goalVisualPrefs.intensity || 'n';
+      el.classList.add(`goal-mode-${mode}`);
+      if (mode !== 'n') {
+        el.classList.add(isMet ? 'goal-state-met' : 'goal-state-unmet');
+      }
+    }
+
+    function formatAxisTickLabel(sec) {
+      const totalMins = Math.round(sec / 60);
+      if (totalMins <= 0) return '0m';
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      if (h > 0 && m > 0) return `${h}h${String(m).padStart(2, '0')}`;
+      if (h > 0) return `${h}h`;
+      return `${m}m`;
+    }
+
+    function buildVerticalAxisAndScale(daysData) {
+      const dailyGoalSec = Math.max(0, Math.round((Number(goals.dailyHours) || 0) * 3600));
+      const maxBarSec = Math.max(...daysData.map(d => d.seconds), 0);
+
+      const stepSec = 1800; // 30 minutos
+      const minTopSec = dailyGoalSec > 0 ? dailyGoalSec + 3600 : 7200; // pelo menos 1h acima da meta
+      const rawTopSec = Math.max(minTopSec, maxBarSec + 1800);
+      const maxSec = Math.ceil(rawTopSec / stepSec) * stepSec;
+
+      const ticksMap = new Map();
+      for (let t = stepSec; t <= maxSec; t += stepSec) {
+        ticksMap.set(t, { sec: t, isGoal: false });
+      }
+      if (dailyGoalSec > 0) {
+        ticksMap.set(dailyGoalSec, { sec: dailyGoalSec, isGoal: true });
+      }
+
+      const ticks = Array.from(ticksMap.values()).sort((a, b) => a.sec - b.sec);
+      return { maxSec, dailyGoalSec, ticks };
+    }
+
+    function updateDailyGoalLinePosition() {
+      const lineEl = document.getElementById('dailyGoalLine');
+      const badgeEl = document.getElementById('dailyGoalBadge');
+      if (!lineEl || !badgeEl) return;
+
+      const dailyGoalSec = Math.max(0, Math.round((Number(goals.dailyHours) || 0) * 3600));
+      const todaySec = sessions
+        .filter(s => s.date === todayStr)
+        .reduce((acc, cur) => acc + cur.durationSec, 0);
+      const isMet = dailyGoalSec > 0 ? todaySec >= dailyGoalSec : true;
+
+      if (dailyGoalSec <= 0) {
+        lineEl.classList.remove('visible');
+        badgeEl.classList.remove('visible');
+        return;
+      }
+
+      const showGuide = goalVisualPrefs.intensity !== 'n';
+      lineEl.classList.toggle('visible', showGuide);
+      badgeEl.classList.toggle('visible', showGuide);
+
+      lineEl.classList.toggle('is-met', isMet);
+      badgeEl.classList.toggle('is-met', isMet);
+
+      const pctFromBottom = Math.min(95, Math.max(4, (dailyGoalSec / Math.max(1, currentChartMaxSec)) * 100));
+      lineEl.style.bottom = `${pctFromBottom}%`;
+      badgeEl.textContent = `Meta do dia: ${formatGoalDuration(dailyGoalSec)}`;
+    }
+
+    toggleNmxBarBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      goalVisualPrefs.menuOpen = !goalVisualPrefs.menuOpen;
+      saveGoalVisualPrefs();
+      syncNmxControlsUI();
+    });
+
+    document.querySelectorAll('.nmx-opt-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        goalVisualPrefs.intensity = btn.dataset.nmx;
+        saveGoalVisualPrefs();
+        syncNmxControlsUI();
+        renderTowerChart();
+        renderGoals();
+      });
+    });
+
+    document.querySelectorAll('.completed-color-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        goalVisualPrefs.completedColor = btn.dataset.goalColor;
+        saveGoalVisualPrefs();
+        applyGoalCompletedPalette();
+        renderGoals();
+        updateDailyGoalLinePosition();
+      });
+    });
+
+    function safeSlug(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'item';
+    }
+
+    function stripLeadingNumbers(text) {
+      return String(text || '')
+        .replace(/^\d+(?:\.\d+)*[\s.\-–—)°º]*\s*/, '')
+        .trim();
+    }
+
+    function hasAtLeastOneLetter(text) {
+      return /\p{L}/u.test(String(text || '').trim());
+    }
+
+    function normalizeTitleKey(str) {
+      return stripLeadingNumbers(str)
+        .toLowerCase()
+        .replace(/\s+/g, ' ');
+    }
+
+    function getDeletedTopicSignature(subjectId, titleOrId) {
+      return `${subjectId}::${normalizeTitleKey(titleOrId)}`;
+    }
+
+    function markTopicDeleted(subjectId, topicObj) {
+      if (!Array.isArray(topicsProgress.deletedTopicKeys)) {
+        topicsProgress.deletedTopicKeys = [];
+      }
+      if (topicObj && topicObj.id) {
+        topicsProgress.deletedTopicKeys.push(`${subjectId}::id::${topicObj.id}`);
+      }
+      if (topicObj && topicObj.name) {
+        topicsProgress.deletedTopicKeys.push(getDeletedTopicSignature(subjectId, topicObj.name));
+      }
+    }
+
+    function isTopicMarkedDeleted(subjectId, topicObj) {
+      const deletedSet = new Set(Array.isArray(topicsProgress.deletedTopicKeys) ? topicsProgress.deletedTopicKeys : []);
+      if (topicObj && topicObj.id && deletedSet.has(`${subjectId}::id::${topicObj.id}`)) {
+        return true;
+      }
+      if (topicObj && topicObj.name && deletedSet.has(getDeletedTopicSignature(subjectId, topicObj.name))) {
+        return true;
+      }
+      return false;
+    }
+
+    function escapeAttr(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function normalizeTopicEntry(raw, fallbackId) {
+      const cleanName = stripLeadingNumbers(raw && raw.name ? raw.name : '');
+      const subfolders = Array.isArray(raw && raw.subfolders)
+        ? raw.subfolders
+            .filter(sf => sf && typeof sf.name === 'string' && stripLeadingNumbers(sf.name))
+            .map((sf, idx) => ({
+              id: sf.id || `sf_${fallbackId}_${idx}_${safeSlug(sf.name)}`,
+              name: stripLeadingNumbers(sf.name),
+              done: Boolean(sf.done)
+            }))
+        : [];
+      return {
+        id: (raw && raw.id) || fallbackId,
+        name: cleanName,
+        done: Boolean(raw && raw.done),
+        subfolders
+      };
+    }
+
+    function ensureSubjectTopics(subjectId) {
+      if (!Array.isArray(topicsProgress.topicsBySubject[subjectId])) {
+        topicsProgress.topicsBySubject[subjectId] = [];
+      }
+
+      const rawList = topicsProgress.topicsBySubject[subjectId];
+      const normalizedList = [];
+      const existingKeys = new Set();
+
+      rawList.forEach((t, idx) => {
+        if (!t || typeof t.name !== 'string') return;
+        if (isTopicMarkedDeleted(subjectId, t)) return;
+        const clean = stripLeadingNumbers(t.name);
+        if (!clean) return;
+        const key = normalizeTitleKey(clean);
+        if (!existingKeys.has(key)) {
+          existingKeys.add(key);
+          normalizedList.push(normalizeTopicEntry({ ...t, name: clean }, `tp_${subjectId}_${idx}_${safeSlug(clean)}`));
+        }
+      });
+
+      topicsProgress.topicsBySubject[subjectId] = normalizedList;
+    }
+
+    function syncAllSubjectsTopics() {
+      subjects.forEach(sub => ensureSubjectTopics(sub.id));
+      localStorage.setItem(STORAGE_KEYS.topicsProgress, JSON.stringify(topicsProgress));
+    }
+
+    function refreshSectionLayoutModes() {
+      const dashboardVisible = document.getElementById('view-dashboard').classList.contains('active');
+      const historyVisible = document.getElementById('view-history').classList.contains('active');
+      const calendarVisible = document.getElementById('view-calendar').classList.contains('active');
+
+      document.body.classList.toggle('dashboard-compact-mode', dashboardVisible);
+
+      document.body.classList.toggle('topics-focus-mode', historyVisible && isTopicsBySubjectMode);
+      document.body.classList.toggle('history-red-box-mode', historyVisible && !isTopicsBySubjectMode);
+
+      document.body.classList.toggle('calendar-focus-mode', calendarVisible && isYearCalendarMode);
+      document.body.classList.toggle('calendar-red-box-mode', calendarVisible && !isYearCalendarMode);
+    }
+
+    function setTopicsBySubjectView(enabled) {
+      isTopicsBySubjectMode = enabled;
+      historyCardTitle.textContent = enabled ? 'Assuntos por Matéria' : 'Histórico Completo de Sessões';
+      openTopicsBySubjectBtn.style.display = enabled ? 'none' : 'inline-block';
+      backToFullHistoryBtn.style.display = enabled ? 'inline-block' : 'none';
+      fullHistoryContainer.style.display = enabled ? 'none' : 'block';
+      topicsBySubjectContainer.style.display = enabled ? 'flex' : 'none';
+      refreshSectionLayoutModes();
+      if (enabled) {
+        syncAllSubjectsTopics();
+        if (!activeTopicsSubjectId && subjects[0]) {
+          activeTopicsSubjectId = subjects[0].id;
+        }
+        renderTopicsBySubject();
+      }
+    }
+
+    function activateSubjectForSelection(subjectId) {
+      if (activeTopicsSubjectId === subjectId) return;
+      activeTopicsSubjectId = subjectId;
+      selectedEditTopicId = null;
+      selectedEditSubfolderId = null;
+      subfolderDraftVisibleForTopicId = null;
+      subfolderPanelMinimizedForTopicId = null;
+      subfolderSelectorOpen = false;
+      editSubfolderNameInput.value = '';
+      delete editSubfolderNameInput.dataset.userTyped;
+      delete editSubfolderNameInput.dataset.createIntent;
+      ensureSubjectTopics(subjectId);
+    }
+
+    window.selectTopicSubject = function(subjectId) {
+      if (suppressNextSubjectClickId === subjectId) {
+        suppressNextSubjectClickId = null;
+        return;
+      }
+      activateSubjectForSelection(subjectId);
+      renderTopicsBySubject();
+    };
+
+    function clearSubjectDragIndicators() {
+      topicsSubjectsList.querySelectorAll('.topic-subject-item').forEach(el => {
+        el.classList.remove('dragging-item', 'drag-over-top', 'drag-over-bottom');
+      });
+    }
+
+    function computeSubjectDropTarget(clientY) {
+      const colRect = topicsSubjectsList.getBoundingClientRect();
+      const clampedY = Math.max(colRect.top + 1, Math.min(colRect.bottom - 1, clientY));
+      const items = Array.from(topicsSubjectsList.querySelectorAll('.topic-subject-item'));
+      if (!items.length || !subjectDragState) return null;
+
+      const draggedId = subjectDragState.subjectId;
+      const fromIndex = subjects.findIndex(s => s.id === draggedId);
+      if (fromIndex === -1) return null;
+
+      let targetIndex = items.length;
+      let indicatorEl = null;
+      let indicatorSide = 'bottom';
+
+      for (let i = 0; i < items.length; i++) {
+        const el = items[i];
+        const rect = el.getBoundingClientRect();
+        const midY = rect.top + rect.height / 2;
+        if (clampedY < midY) {
+          targetIndex = i;
+          indicatorEl = el;
+          indicatorSide = 'top';
+          break;
+        }
+      }
+
+      if (!indicatorEl && items.length > 0) {
+        indicatorEl = items[items.length - 1];
+        indicatorSide = 'bottom';
+      }
+
+      const insertIndex = Math.max(
+        0,
+        Math.min(subjects.length - 1, fromIndex < targetIndex ? targetIndex - 1 : targetIndex)
+      );
+
+      if (insertIndex === fromIndex) {
+        return { insertIndex: fromIndex, indicatorEl: null, indicatorSide: null };
+      }
+
+      return { insertIndex, indicatorEl, indicatorSide };
+    }
+
+    function startSubjectDotDrag(event, subjectId, dotEl) {
+      if (event.button !== undefined && event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+
+      const selectionChanged = activeTopicsSubjectId !== subjectId;
+      if (selectionChanged) {
+        activateSubjectForSelection(subjectId);
+        renderTopicsBySubject();
+      }
+
+      const activeDotEl = topicsSubjectsList.querySelector(
+        `.drag-dot-handle[data-drag-subject-id="${CSS.escape(subjectId)}"]`
+      ) || dotEl;
+
+      subjectDragState = {
+        subjectId,
+        dotEl: activeDotEl,
+        moved: false,
+        startY: event.clientY
+      };
+
+      document.body.classList.add('reordering-subjects');
+      if (activeDotEl) activeDotEl.classList.add('dragging-dot');
+      const rowEl = topicsSubjectsList.querySelector(`.topic-subject-item[data-subject-id="${CSS.escape(subjectId)}"]`);
+      if (rowEl) rowEl.classList.add('dragging-item');
+    }
+
+    function handleSubjectDotPointerMove(event) {
+      if (!subjectDragState) return;
+      if (Math.abs(event.clientY - subjectDragState.startY) > 3) {
+        subjectDragState.moved = true;
+      }
+
+      clearSubjectDragIndicators();
+      const rowEl = topicsSubjectsList.querySelector(`.topic-subject-item[data-subject-id="${CSS.escape(subjectDragState.subjectId)}"]`);
+      if (rowEl) rowEl.classList.add('dragging-item');
+
+      if (!subjectDragState.moved) return;
+
+      const dropInfo = computeSubjectDropTarget(event.clientY);
+      if (dropInfo && dropInfo.indicatorEl) {
+        dropInfo.indicatorEl.classList.add(
+          dropInfo.indicatorSide === 'top' ? 'drag-over-top' : 'drag-over-bottom'
+        );
+      }
+    }
+
+    function finishSubjectDotPointerUp(event) {
+      if (!subjectDragState) return;
+      const { subjectId, moved, dotEl } = subjectDragState;
+      const dropInfo = moved ? computeSubjectDropTarget(event.clientY) : null;
+
+      subjectDragState = null;
+      document.body.classList.remove('reordering-subjects');
+      if (dotEl) dotEl.classList.remove('dragging-dot');
+      clearSubjectDragIndicators();
+
+      suppressNextSubjectClickId = subjectId;
+      setTimeout(() => {
+        if (suppressNextSubjectClickId === subjectId) {
+          suppressNextSubjectClickId = null;
+        }
+      }, 0);
+
+      if (moved && dropInfo && dropInfo.indicatorEl) {
+        const fromIndex = subjects.findIndex(s => s.id === subjectId);
+        const toIndex = dropInfo.insertIndex;
+        if (fromIndex !== -1 && toIndex !== -1 && fromIndex !== toIndex) {
+          const [movedSub] = subjects.splice(fromIndex, 1);
+          subjects.splice(toIndex, 0, movedSub);
+          localStorage.setItem(STORAGE_KEYS.subjects, JSON.stringify(subjects));
+          renderSubjectsSelect();
+          renderTopicsBySubject();
+        }
+      }
+    }
+
+    document.addEventListener('pointermove', handleSubjectDotPointerMove);
+    document.addEventListener('pointerup', finishSubjectDotPointerUp);
+    document.addEventListener('pointercancel', finishSubjectDotPointerUp);
+
+    window.toggleTopicExpand = function(topicId) {
+      if (expandedTopicIds.has(topicId)) {
+        expandedTopicIds.delete(topicId);
+      } else {
+        expandedTopicIds.add(topicId);
+      }
+      renderTopicsBySubject();
+    };
+
+    window.toggleTopicDone = function(subjectId, topicId) {
+      ensureSubjectTopics(subjectId);
+      const list = topicsProgress.topicsBySubject[subjectId] || [];
+      const target = list.find(t => t.id === topicId);
+      if (target) {
+        target.done = !target.done;
+        localStorage.setItem(STORAGE_KEYS.topicsProgress, JSON.stringify(topicsProgress));
+        renderTopicsBySubject();
+      }
+    };
+
+    window.toggleSubfolderDone = function(subjectId, topicId, subfolderId) {
+      ensureSubjectTopics(subjectId);
+      const list = topicsProgress.topicsBySubject[subjectId] || [];
+      const topic = list.find(t => t.id === topicId);
+      if (!topic || !Array.isArray(topic.subfolders)) return;
+      const sf = topic.subfolders.find(x => x.id === subfolderId);
+      if (sf) {
+        sf.done = !sf.done;
+        localStorage.setItem(STORAGE_KEYS.topicsProgress, JSON.stringify(topicsProgress));
+        renderTopicsBySubject();
+      }
+    };
+
+    function syncEditorControls() {
+      if (!activeTopicsSubjectId) return;
+      ensureSubjectTopics(activeTopicsSubjectId);
+      const list = topicsProgress.topicsBySubject[activeTopicsSubjectId] || [];
+
+      if (!list.length) {
+        selectedEditTopicId = null;
+        selectedEditSubfolderId = null;
+        subfolderDraftVisibleForTopicId = null;
+        subfolderPanelMinimizedForTopicId = null;
+        subfolderSelectorOpen = false;
+        editSelectTopic.innerHTML = `<option value="">Nenhum assunto na matéria</option>`;
+        editTopicNameInput.value = '';
+        subfolderSelectorTriggerWrap.style.display = 'none';
+        subfolderSelectField.style.display = 'none';
+        subfolderNameField.style.display = 'none';
+        deleteSelectedSubfolderBtn.style.display = 'none';
+        editSelectSubfolder.innerHTML = '';
+        editSubfolderNameInput.value = '';
+        createSubfolderForTopicBtn.textContent = 'Criar subpasta';
+        saveTopicAndSubfolderBtn.textContent = 'Salvar';
+        return;
+      }
+
+      if (!selectedEditTopicId || !list.some(t => t.id === selectedEditTopicId)) {
+        selectedEditTopicId = list[0].id;
+      }
+
+      editSelectTopic.innerHTML = list.map(t =>
+        `<option value="${escapeAttr(t.id)}">${escapeAttr(t.name)}</option>`
+      ).join('');
+      editSelectTopic.value = selectedEditTopicId;
+
+      const currentTopic = list.find(t => t.id === selectedEditTopicId);
+      editTopicNameInput.value = currentTopic ? currentTopic.name : '';
+
+      const subfolders = currentTopic && Array.isArray(currentTopic.subfolders) ? currentTopic.subfolders : [];
+      const hasSubfolders = subfolders.length > 0;
+      const isMinimized = currentTopic && subfolderPanelMinimizedForTopicId === currentTopic.id;
+      const isCreatingDraft = currentTopic && subfolderDraftVisibleForTopicId === currentTopic.id;
+
+      if (!isMinimized && hasSubfolders) {
+        subfolderDraftVisibleForTopicId = null;
+        subfolderNameField.style.display = 'flex';
+        createSubfolderForTopicBtn.textContent = 'Minimizar';
+        subfolderSelectorTriggerWrap.style.display = 'flex';
+        toggleSubfolderSelectBtn.classList.toggle('active', subfolderSelectorOpen);
+        subfolderSelectField.style.display = subfolderSelectorOpen ? 'flex' : 'none';
+        deleteSelectedSubfolderBtn.style.display = selectedEditSubfolderId ? 'inline-block' : 'none';
+
+        const placeholderOption = `<option value="">Selecione uma subpasta...</option>`;
+        editSelectSubfolder.innerHTML = placeholderOption + subfolders.map(sf =>
+          `<option value="${escapeAttr(sf.id)}">${escapeAttr(sf.name)}</option>`
+        ).join('');
+
+        if (selectedEditSubfolderId && subfolders.some(sf => sf.id === selectedEditSubfolderId)) {
+          editSelectSubfolder.value = selectedEditSubfolderId;
+          delete editSubfolderNameInput.dataset.createIntent;
+          if (!editSubfolderNameInput.dataset.userTyped) {
+            const currentSf = subfolders.find(sf => sf.id === selectedEditSubfolderId);
+            editSubfolderNameInput.value = currentSf ? currentSf.name : '';
+          }
+          saveTopicAndSubfolderBtn.textContent = 'Salvar';
+        } else {
+          selectedEditSubfolderId = null;
+          editSelectSubfolder.value = '';
+          if (!editSubfolderNameInput.dataset.userTyped && !editSubfolderNameInput.dataset.createIntent) {
+            editSubfolderNameInput.value = '';
+          }
+          const isCreateMode = Boolean(editSubfolderNameInput.dataset.createIntent);
+          saveTopicAndSubfolderBtn.textContent = isCreateMode ? 'Criar e salvar' : 'Salvar';
+        }
+      } else if (!isMinimized && isCreatingDraft) {
+        subfolderNameField.style.display = 'flex';
+        createSubfolderForTopicBtn.textContent = 'Minimizar';
+        subfolderSelectorTriggerWrap.style.display = 'none';
+        subfolderSelectField.style.display = 'none';
+        deleteSelectedSubfolderBtn.style.display = 'none';
+        editSelectSubfolder.innerHTML = '';
+        if (!editSubfolderNameInput.dataset.userTyped && !editSubfolderNameInput.dataset.createIntent) {
+          editSubfolderNameInput.value = '';
+        }
+        saveTopicAndSubfolderBtn.textContent = 'Criar e salvar';
+      } else {
+        subfolderNameField.style.display = 'none';
+        createSubfolderForTopicBtn.textContent = 'Criar subpasta';
+        subfolderSelectorTriggerWrap.style.display = 'none';
+        subfolderSelectField.style.display = 'none';
+        deleteSelectedSubfolderBtn.style.display = 'none';
+        selectedEditSubfolderId = null;
+        editSelectSubfolder.innerHTML = '';
+        editSubfolderNameInput.value = '';
+        delete editSubfolderNameInput.dataset.userTyped;
+        delete editSubfolderNameInput.dataset.createIntent;
+        saveTopicAndSubfolderBtn.textContent = 'Salvar';
+      }
+    }
+
+    function openTopicEditorPopover(topicId = null) {
+      if (topicId) {
+        selectedEditTopicId = topicId;
+        selectedEditSubfolderId = null;
+      }
+      subfolderDraftVisibleForTopicId = null;
+      subfolderPanelMinimizedForTopicId = null;
+      subfolderSelectorOpen = false;
+      editSubfolderNameInput.value = '';
+      delete editSubfolderNameInput.dataset.userTyped;
+      delete editSubfolderNameInput.dataset.createIntent;
+      topicEditorPopover.classList.add('open');
+      toggleEditTopicPopoverBtn.classList.add('active');
+      syncEditorControls();
+    }
+
+    function closeTopicEditorPopover() {
+      topicEditorPopover.classList.remove('open');
+      toggleEditTopicPopoverBtn.classList.remove('active');
+    }
+
+    toggleEditTopicPopoverBtn.addEventListener('click', () => {
+      if (topicEditorPopover.classList.contains('open')) {
+        closeTopicEditorPopover();
+      } else {
+        openTopicEditorPopover();
+      }
+    });
+
+    closeTopicEditorBtn.addEventListener('click', closeTopicEditorPopover);
+
+    function resetSubfolderCreateIntent() {
+      if (editSubfolderNameInput.dataset.createIntent) {
+        delete editSubfolderNameInput.dataset.createIntent;
+        delete editSubfolderNameInput.dataset.userTyped;
+        if (!selectedEditSubfolderId) {
+          editSubfolderNameInput.value = '';
+        }
+        syncEditorControls();
+      }
+    }
+
+    [editSelectTopic, editTopicNameInput, editSelectSubfolder, toggleSubfolderSelectBtn, deleteSelectedSubfolderBtn, deleteSelectedTopicBtn].forEach(el => {
+      if (!el) return;
+      el.addEventListener('focus', resetSubfolderCreateIntent);
+      el.addEventListener('mousedown', resetSubfolderCreateIntent);
+    });
+
+    toggleSubfolderSelectBtn.addEventListener('click', () => {
+      subfolderSelectorOpen = !subfolderSelectorOpen;
+      syncEditorControls();
+    });
+
+    editSelectTopic.addEventListener('change', () => {
+      selectedEditTopicId = editSelectTopic.value || null;
+      selectedEditSubfolderId = null;
+      subfolderDraftVisibleForTopicId = null;
+      subfolderPanelMinimizedForTopicId = null;
+      subfolderSelectorOpen = false;
+      editSubfolderNameInput.value = '';
+      delete editSubfolderNameInput.dataset.userTyped;
+      delete editSubfolderNameInput.dataset.createIntent;
+      syncEditorControls();
+    });
+
+    editSelectSubfolder.addEventListener('change', () => {
+      selectedEditSubfolderId = editSelectSubfolder.value || null;
+      delete editSubfolderNameInput.dataset.userTyped;
+      delete editSubfolderNameInput.dataset.createIntent;
+      syncEditorControls();
+    });
+
+    function activateSubfolderCreateMode() {
+      if (!selectedEditSubfolderId) {
+        editSubfolderNameInput.dataset.createIntent = '1';
+      }
+      syncEditorControls();
+    }
+
+    editSubfolderNameInput.addEventListener('focus', activateSubfolderCreateMode);
+    editSubfolderNameInput.addEventListener('click', activateSubfolderCreateMode);
+
+    editSubfolderNameInput.addEventListener('input', () => {
+      editSubfolderNameInput.dataset.userTyped = '1';
+      if (!selectedEditSubfolderId) {
+        editSubfolderNameInput.dataset.createIntent = '1';
+      }
+      syncEditorControls();
+    });
+
+    createSubfolderForTopicBtn.addEventListener('click', () => {
+      if (!activeTopicsSubjectId || !selectedEditTopicId) {
+        return alert('Escolha um assunto primeiro.');
+      }
+
+      ensureSubjectTopics(activeTopicsSubjectId);
+      const list = topicsProgress.topicsBySubject[activeTopicsSubjectId] || [];
+      const targetTopic = list.find(t => t.id === selectedEditTopicId);
+      if (!targetTopic) return;
+
+      if (!Array.isArray(targetTopic.subfolders)) targetTopic.subfolders = [];
+
+      const isSubfolderSectionVisible = subfolderNameField.style.display !== 'none';
+
+      if (isSubfolderSectionVisible) {
+        subfolderPanelMinimizedForTopicId = targetTopic.id;
+        subfolderDraftVisibleForTopicId = null;
+        selectedEditSubfolderId = null;
+        subfolderSelectorOpen = false;
+        editSubfolderNameInput.value = '';
+        delete editSubfolderNameInput.dataset.userTyped;
+        delete editSubfolderNameInput.dataset.createIntent;
+        syncEditorControls();
+        return;
+      }
+
+      subfolderPanelMinimizedForTopicId = null;
+      subfolderDraftVisibleForTopicId = targetTopic.id;
+      selectedEditSubfolderId = null;
+      subfolderSelectorOpen = false;
+      editSubfolderNameInput.value = '';
+      delete editSubfolderNameInput.dataset.userTyped;
+      editSubfolderNameInput.dataset.createIntent = '1';
+      syncEditorControls();
+      editSubfolderNameInput.focus();
+    });
+
+    saveTopicAndSubfolderBtn.addEventListener('click', () => {
+      if (!activeTopicsSubjectId || !selectedEditTopicId) {
+        return alert('Escolha um assunto para salvar.');
+      }
+
+      ensureSubjectTopics(activeTopicsSubjectId);
+      const list = topicsProgress.topicsBySubject[activeTopicsSubjectId] || [];
+      const targetTopic = list.find(t => t.id === selectedEditTopicId);
+      if (!targetTopic) return;
+
+      const newTopicName = stripLeadingNumbers(editTopicNameInput.value.trim());
+      if (newTopicName) {
+        targetTopic.name = newTopicName;
+      }
+
+      const newSfName = stripLeadingNumbers(editSubfolderNameInput.value.trim());
+      if (Array.isArray(targetTopic.subfolders) && targetTopic.subfolders.length > 0 && selectedEditSubfolderId) {
+        const targetSf = targetTopic.subfolders.find(sf => sf.id === selectedEditSubfolderId);
+        if (targetSf && newSfName) {
+          targetSf.name = newSfName;
+        }
+      } else if (newSfName || editSubfolderNameInput.dataset.createIntent) {
+        if (!hasAtLeastOneLetter(newSfName)) {
+          return alert('Para criar uma subpasta, digite pelo menos uma letra.');
+        }
+        const newSf = {
+          id: `sf_${Date.now()}_${safeSlug(newSfName)}`,
+          name: newSfName,
+          done: false
+        };
+        if (!Array.isArray(targetTopic.subfolders)) targetTopic.subfolders = [];
+        targetTopic.subfolders.push(newSf);
+      }
+
+      selectedEditSubfolderId = null;
+      subfolderDraftVisibleForTopicId = null;
+      subfolderPanelMinimizedForTopicId = null;
+      subfolderSelectorOpen = false;
+      editSubfolderNameInput.value = '';
+      delete editSubfolderNameInput.dataset.userTyped;
+      delete editSubfolderNameInput.dataset.createIntent;
+
+      localStorage.setItem(STORAGE_KEYS.topicsProgress, JSON.stringify(topicsProgress));
+      renderTopicsBySubject();
+    });
+
+    deleteSelectedSubfolderBtn.addEventListener('click', () => {
+      if (!activeTopicsSubjectId || !selectedEditTopicId || !selectedEditSubfolderId) {
+        return alert('Escolha uma subpasta na lista para excluir.');
+      }
+
+      ensureSubjectTopics(activeTopicsSubjectId);
+      const list = topicsProgress.topicsBySubject[activeTopicsSubjectId] || [];
+      const targetTopic = list.find(t => t.id === selectedEditTopicId);
+      if (!targetTopic || !Array.isArray(targetTopic.subfolders)) return;
+
+      targetTopic.subfolders = targetTopic.subfolders.filter(sf => sf.id !== selectedEditSubfolderId);
+      selectedEditSubfolderId = null;
+      subfolderSelectorOpen = false;
+      editSubfolderNameInput.value = '';
+      delete editSubfolderNameInput.dataset.userTyped;
+      delete editSubfolderNameInput.dataset.createIntent;
+
+      localStorage.setItem(STORAGE_KEYS.topicsProgress, JSON.stringify(topicsProgress));
+      renderTopicsBySubject();
+    });
+
+    deleteSelectedTopicBtn.addEventListener('click', () => {
+      if (!activeTopicsSubjectId || !selectedEditTopicId) {
+        return alert('Escolha um assunto para excluir.');
+      }
+
+      ensureSubjectTopics(activeTopicsSubjectId);
+      const currentList = topicsProgress.topicsBySubject[activeTopicsSubjectId] || [];
+      const targetTopic = currentList.find(t => t.id === selectedEditTopicId);
+      if (!targetTopic) return;
+
+      markTopicDeleted(activeTopicsSubjectId, targetTopic);
+      topicsProgress.topicsBySubject[activeTopicsSubjectId] = currentList.filter(
+        t => t.id !== selectedEditTopicId
+      );
+      expandedTopicIds.delete(selectedEditTopicId);
+      if (subfolderDraftVisibleForTopicId === selectedEditTopicId) {
+        subfolderDraftVisibleForTopicId = null;
+      }
+      if (subfolderPanelMinimizedForTopicId === selectedEditTopicId) {
+        subfolderPanelMinimizedForTopicId = null;
+      }
+      selectedEditTopicId = null;
+      selectedEditSubfolderId = null;
+      subfolderSelectorOpen = false;
+      editSubfolderNameInput.value = '';
+      delete editSubfolderNameInput.dataset.userTyped;
+      delete editSubfolderNameInput.dataset.createIntent;
+
+      localStorage.setItem(STORAGE_KEYS.topicsProgress, JSON.stringify(topicsProgress));
+      renderTopicsBySubject();
+    });
+
+    function addTopicToCurrentSubject() {
+      if (!activeTopicsSubjectId) return;
+      const cleanName = stripLeadingNumbers(newSubjectTopicInput.value.trim());
+      if (!cleanName) return alert('Digite o assunto da matéria.');
+
+      ensureSubjectTopics(activeTopicsSubjectId);
+      const cleanKey = normalizeTitleKey(cleanName);
+      if (Array.isArray(topicsProgress.deletedTopicKeys)) {
+        topicsProgress.deletedTopicKeys = topicsProgress.deletedTopicKeys.filter(
+          k => k !== `${activeTopicsSubjectId}::${cleanKey}`
+        );
+      }
+
+      const newTopic = {
+        id: `tp_${Date.now()}_${safeSlug(cleanName)}`,
+        name: cleanName,
+        done: false,
+        subfolders: []
+      };
+      topicsProgress.topicsBySubject[activeTopicsSubjectId].push(newTopic);
+      selectedEditTopicId = newTopic.id;
+      selectedEditSubfolderId = null;
+      subfolderDraftVisibleForTopicId = null;
+      subfolderPanelMinimizedForTopicId = null;
+      subfolderSelectorOpen = false;
+      editSubfolderNameInput.value = '';
+      delete editSubfolderNameInput.dataset.userTyped;
+      delete editSubfolderNameInput.dataset.createIntent;
+
+      newSubjectTopicInput.value = '';
+      localStorage.setItem(STORAGE_KEYS.topicsProgress, JSON.stringify(topicsProgress));
+      renderTopicsBySubject();
+      newSubjectTopicInput.focus();
+    }
+
+    function toggleCurrentSubjectCompleted() {
+      if (!activeTopicsSubjectId) return;
+      topicsProgress.completedSubjects[activeTopicsSubjectId] = !topicsProgress.completedSubjects[activeTopicsSubjectId];
+      localStorage.setItem(STORAGE_KEYS.topicsProgress, JSON.stringify(topicsProgress));
+      renderTopicsBySubject();
+    }
+
+    function renderTopicsBySubject() {
+      if (!subjects.length) {
+        topicsSubjectsList.innerHTML = `<div class="empty-state">Nenhuma matéria cadastrada. Clique em "Nova matéria" para começar.</div>`;
+        selectedTopicSubjectTitle.textContent = 'Nenhuma matéria cadastrada';
+        selectedTopicSubjectProgress.textContent = 'Cadastre uma matéria na barra lateral';
+        selectedSubjectTopicsList.innerHTML = '';
+        return;
+      }
+
+      if (!activeTopicsSubjectId || !subjects.some(s => s.id === activeTopicsSubjectId)) {
+        activeTopicsSubjectId = subjects[0].id;
+      }
+
+      topicsSubjectsList.innerHTML = subjects.map(sub => {
+        const isActive = sub.id === activeTopicsSubjectId;
+        const isSubDone = Boolean(topicsProgress.completedSubjects[sub.id]);
+        ensureSubjectTopics(sub.id);
+        const list = topicsProgress.topicsBySubject[sub.id] || [];
+        const subDoneCount = list.filter(t => t.done).length;
+
+        return `
+          <div class="topic-subject-item ${isActive ? 'active' : ''}" data-subject-id="${escapeAttr(sub.id)}" onclick="selectTopicSubject('${escapeAttr(sub.id)}')">
+            <div class="subject-info" style="min-width: 0;">
+              <span class="drag-dot-handle" data-drag-subject-id="${escapeAttr(sub.id)}" style="background:${escapeAttr(sub.color)}" title="Segure para mover para cima ou para baixo" aria-label="Mover ${escapeAttr(stripLeadingNumbers(sub.name))}"></span>
+              <div style="min-width: 0;">
+                <div class="subject-name topic-subject-label" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeAttr(stripLeadingNumbers(sub.name))}</div>
+                <div class="subject-topic">${subDoneCount}/${list.length} assuntos</div>
+              </div>
+            </div>
+            ${isSubDone ? `<span class="topic-subject-badge-done">Concluída</span>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      topicsSubjectsList.querySelectorAll('.drag-dot-handle').forEach(dotEl => {
+        dotEl.addEventListener('pointerdown', (e) => {
+          startSubjectDotDrag(e, dotEl.dataset.dragSubjectId, dotEl);
+        });
+      });
+
+      const currentSub = subjects.find(s => s.id === activeTopicsSubjectId);
+      ensureSubjectTopics(activeTopicsSubjectId);
+      const list = topicsProgress.topicsBySubject[activeTopicsSubjectId] || [];
+      const doneCount = list.filter(t => t.done).length;
+      const isSubDone = Boolean(topicsProgress.completedSubjects[activeTopicsSubjectId]);
+
+      selectedTopicSubjectTitle.textContent = currentSub ? stripLeadingNumbers(currentSub.name) : 'Matéria';
+      selectedTopicSubjectProgress.textContent = `${doneCount} de ${list.length} assuntos concluídos`;
+
+      toggleSubjectCompletedBtn.classList.toggle('is-done', isSubDone);
+      subjectCompletedSquare.classList.toggle('checked', isSubDone);
+
+      syncEditorControls();
+
+      if (!list.length) {
+        selectedSubjectTopicsList.innerHTML = `<div class="empty-state">Nenhum assunto adicionado nesta matéria ainda.</div>`;
+      } else {
+        const rowsHtml = [];
+        list.forEach(topic => {
+          const cleanTopicName = stripLeadingNumbers(topic.name);
+          const hasSubfolders = Array.isArray(topic.subfolders) && topic.subfolders.length > 0;
+          const isExpanded = hasSubfolders && expandedTopicIds.has(topic.id);
+
+          const caretHtml = hasSubfolders
+            ? `<button
+                type="button"
+                class="topic-caret-btn ${isExpanded ? 'expanded' : ''}"
+                onclick="event.stopPropagation(); toggleTopicExpand('${escapeAttr(topic.id)}')"
+                title="${isExpanded ? 'Recolher subpastas' : 'Mostrar subpastas'}"
+                aria-label="${isExpanded ? 'Recolher subpastas' : 'Mostrar subpastas'}"
+              ><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4.25 2.5L8 6L4.25 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+            : '';
+
+          const titleBlockHtml = hasSubfolders
+            ? `<div class="topic-expand-trigger" onclick="toggleTopicExpand('${escapeAttr(topic.id)}')">
+                ${caretHtml}
+                <span class="topic-item-title ${topic.done ? 'is-done' : ''}">${escapeAttr(cleanTopicName)}</span>
+              </div>`
+            : `<span class="topic-item-title ${topic.done ? 'is-done' : ''}">${escapeAttr(cleanTopicName)}</span>`;
+
+          rowsHtml.push(`
+            <div class="topic-checklist-item">
+              <div class="topic-item-title-wrap">
+                ${titleBlockHtml}
+              </div>
+              <div class="topic-item-actions">
+                <button
+                  type="button"
+                  class="green-square-btn ${topic.done ? 'checked' : ''}"
+                  onclick="toggleTopicDone('${escapeAttr(activeTopicsSubjectId)}', '${escapeAttr(topic.id)}')"
+                  title="${topic.done ? 'Marcar como não concluído' : 'Marcar assunto como concluído'}"
+                  aria-label="${escapeAttr(cleanTopicName)}"
+                ></button>
+              </div>
+            </div>
+          `);
+
+          if (isExpanded) {
+            topic.subfolders.forEach(sf => {
+              const cleanSfName = stripLeadingNumbers(sf.name);
+              rowsHtml.push(`
+                <div class="topic-checklist-item is-subtopic">
+                  <div class="topic-item-title-wrap">
+                    <span class="subtopic-indent-bar"></span>
+                    <span class="topic-item-title ${sf.done ? 'is-done' : ''}" style="font-size: 0.88rem; color: var(--text-beige);">${escapeAttr(cleanSfName)}</span>
+                  </div>
+                  <div class="topic-item-actions">
+                    <button
+                      type="button"
+                      class="green-square-btn ${sf.done ? 'checked' : ''}"
+                      onclick="toggleSubfolderDone('${escapeAttr(activeTopicsSubjectId)}', '${escapeAttr(topic.id)}', '${escapeAttr(sf.id)}')"
+                      title="${sf.done ? 'Marcar subpasta como não concluída' : 'Marcar subpasta como concluída'}"
+                      aria-label="${escapeAttr(cleanSfName)}"
+                    ></button>
+                  </div>
+                </div>
+              `);
+            });
+          }
+        });
+        selectedSubjectTopicsList.innerHTML = rowsHtml.join('');
+      }
+    }
+
+    addSubjectTopicBtn.addEventListener('click', addTopicToCurrentSubject);
+    newSubjectTopicInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addTopicToCurrentSubject();
+      }
+    });
+
+    openTopicsBySubjectBtn.addEventListener('click', () => setTopicsBySubjectView(true));
+    backToFullHistoryBtn.addEventListener('click', () => setTopicsBySubjectView(false));
+    toggleSubjectCompletedBtn.addEventListener('click', toggleCurrentSubjectCompleted);
+    toggleSubjectCompletedBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleCurrentSubjectCompleted();
+      }
+    });
+
+    function setManualActivityMode(enabled, defaultDate = null, sessionToEdit = null) {
+      isManualActivityMode = enabled;
+      timerSidebarMode.style.display = enabled ? 'none' : 'flex';
+      manualActivitySidebarMode.style.display = enabled ? 'flex' : 'none';
+      openManualActivityBtn.classList.toggle('active', enabled && !sessionToEdit);
+
+      if (!enabled) {
+        editingSessionId = null;
+        manualSidebarTitle.textContent = 'Adicionar Atividade';
+        saveManualActivityBtn.textContent = 'Salvar atividade';
+        deleteEditingSessionBtn.classList.remove('visible');
+        return;
+      }
+
+      if (sessionToEdit) {
+        editingSessionId = sessionToEdit.id;
+        manualSidebarTitle.textContent = 'Editar Atividade';
+        saveManualActivityBtn.textContent = 'Salvar alterações';
+        deleteEditingSessionBtn.classList.add('visible');
+
+        const totalSec = Math.max(0, Number(sessionToEdit.durationSec) || 0);
+        const hrs = Math.floor(totalSec / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+
+        manualDateInput.value = sessionToEdit.date || defaultDate || todayStr;
+        manualHoursInput.value = String(hrs);
+        manualMinutesInput.value = String(mins);
+        manualSubjectSelect.value = sessionToEdit.subjectId || (subjects[0] ? subjects[0].id : '');
+        manualTopicInput.value = sessionToEdit.topic ? stripLeadingNumbers(sessionToEdit.topic) : '';
+      } else {
+        editingSessionId = null;
+        manualSidebarTitle.textContent = 'Adicionar Atividade';
+        saveManualActivityBtn.textContent = 'Salvar atividade';
+        deleteEditingSessionBtn.classList.remove('visible');
+
+        manualDateInput.value = defaultDate || selectedDateKey || todayStr;
+        if (!manualSubjectSelect.value && subjects[0]) {
+          manualSubjectSelect.value = subjects[0].id;
+        }
+        manualTopicInput.value = '';
+        manualHoursInput.value = '0';
+        manualMinutesInput.value = '30';
+      }
+    }
+
+    function openSpecificMonth(monthIndex) {
+      calMonth = monthIndex;
+      isYearCalendarMode = false;
+      renderCalendar();
+      const scrollBody = document.getElementById('calendarScrollBody');
+      if (scrollBody) scrollBody.scrollTop = 0;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function formatDuration(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h}h ${m}m ${s > 0 ? s + 's' : ''}`.trim();
+      if (m > 0) return `${m}m ${s > 0 ? s + 's' : ''}`.trim();
+      return `${s}s`;
+    }
+
+    function formatGoalDuration(sec) {
+      if (!sec || sec <= 0) return '0s';
+      return formatDuration(sec);
+    }
+
+    function formatShortTime(sec) {
+      if (sec === 0) return '';
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      if (h > 0 && m > 0) return `${h}h${String(m).padStart(2, '0')}`;
+      if (h > 0) return `${h}h`;
+      return `${m}m`;
+    }
+
+    function formatClock(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function syncTimerUI() {
+      const clockStr = formatClock(elapsedSeconds);
+      timerDisplay.textContent = clockStr;
+      focusTimerDisplay.textContent = clockStr;
+
+      const btnLabel = isRunning ? 'Pausar' : (elapsedSeconds > 0 ? 'Retomar' : 'Iniciar');
+      startPauseBtn.textContent = btnLabel;
+      focusStartPauseBtn.textContent = btnLabel;
+
+      const hasStarted = isRunning || elapsedSeconds > 0;
+      finishBtn.classList.toggle('visible', hasStarted);
+      resetTimerBtn.classList.toggle('visible', hasStarted);
+      focusResetBtn.classList.toggle('visible', hasStarted);
+    }
+
+    function renderSubjectsSelect() {
+      const currentMainVal = subjectSelect.value;
+      const currentManualVal = manualSubjectSelect.value;
+
+      const optionsHtml = '<option value="">Escolha uma matéria</option>' + subjects.map(sub =>
+        `<option value="${escapeAttr(sub.id)}">${escapeAttr(sub.name)}</option>`
+      ).join('');
+
+      subjectSelect.innerHTML = optionsHtml;
+      manualSubjectSelect.innerHTML = optionsHtml;
+
+      subjectSelect.value = subjects.some(s => s.id === currentMainVal) ? currentMainVal : '';
+      manualSubjectSelect.value = subjects.some(s => s.id === currentManualVal)
+        ? currentManualVal
+        : (subjects[0] ? subjects[0].id : '');
+    }
+
+    function getSecondsByDateMap() {
+      const map = {};
+      sessions.forEach(s => {
+        map[s.date] = (map[s.date] || 0) + s.durationSec;
+      });
+      return map;
+    }
+
+    function formatSlashDate(dateKey) {
+      const [y, m, d] = String(dateKey || '').split('-');
+      if (!y || !m || !d) return dateKey;
+      return `${d}/${m}/${y}`;
+    }
+
+    function closeDayModal() {
+      dayModalOverlay.classList.remove('open');
+    }
+
+    window.editSessionFromCalendar = function(event, sessionId) {
+      if (event) event.stopPropagation();
+      const targetSession = sessions.find(s => String(s.id) === String(sessionId));
+      if (!targetSession) return;
+
+      closeDayModal();
+      selectedDateKey = targetSession.date;
+      setManualActivityMode(true, targetSession.date, targetSession);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    function openDayModal(dateKey) {
+      if (!dateKey) return;
+
+      const daySessions = sessions.filter(s => s.date === dateKey);
+      dayModalTitle.textContent = formatSlashDate(dateKey);
+
+      if (daySessions.length === 0) {
+        dayModalSessions.innerHTML = `<div class="day-modal-empty">Nenhuma matéria estudada neste dia.</div>`;
+      } else {
+        const clockIconSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>`;
+        const stopwatchIconSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/></svg>`;
+
+        dayModalSessions.innerHTML = daySessions.map(item => {
+          const sub = subjects.find(x => x.id === item.subjectId) || { name: 'Matéria', color: '#d4d4d4' };
+          const hasStartTime = item.startTime && item.startTime !== 'Manual';
+          const topicText = item.topic ? escapeAttr(stripLeadingNumbers(item.topic)) : '';
+
+          return `
+            <div class="day-modal-row" onclick="editSessionFromCalendar(event, '${escapeAttr(item.id)}')" title="Clique para editar esta atividade">
+              <div class="day-modal-left">
+                <span class="day-modal-dot" style="background:${escapeAttr(sub.color)}"></span>
+                <div>
+                  <div class="day-modal-subject">${escapeAttr(sub.name)}</div>
+                  ${topicText ? `<div class="day-modal-subinfo">${topicText}</div>` : ''}
+                </div>
+              </div>
+              <div class="day-modal-right">
+                ${hasStartTime ? `<span class="day-modal-meta-item">${clockIconSvg}<span>${escapeAttr(item.startTime)}</span></span>` : ''}
+                <span class="day-modal-meta-item">${stopwatchIconSvg}<span class="day-modal-duration">${formatDuration(item.durationSec)}</span></span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      dayModalOverlay.classList.add('open');
+    }
+
+    dayModalCloseX.addEventListener('click', closeDayModal);
+    dayModalCancelBtn.addEventListener('click', closeDayModal);
+    dayModalOverlay.addEventListener('click', (e) => {
+      if (e.target === dayModalOverlay) {
+        closeDayModal();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && dayModalOverlay.classList.contains('open')) {
+        closeDayModal();
+      }
+    });
+
+    function selectCalendarDay(event, dateKey) {
+      if (event) event.stopPropagation();
+      selectedDateKey = dateKey;
+      if (isManualActivityMode && !editingSessionId) {
+        manualDateInput.value = dateKey;
+      }
+      renderCalendar();
+      openDayModal(dateKey);
+    }
+
+    function renderTowerChart() {
+      const towersBox = document.getElementById('towersBox');
+      const xAxisTowers = document.getElementById('xAxisTowers');
+      const yAxisPlot = document.getElementById('yAxisPlot');
+      const weekTotalLabel = document.getElementById('weekTotalLabel');
+      const lineEl = document.getElementById('dailyGoalLine');
+      const badgeEl = document.getElementById('dailyGoalBadge');
+
+      towersBox.querySelectorAll('.tower-column, .chart-grid-line').forEach(el => el.remove());
+      xAxisTowers.innerHTML = '';
+      yAxisPlot.innerHTML = '';
+
+      const weekDays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+      const daysData = [];
+      let totalPeriodSec = 0;
+
+      for (let i = chartDaysRange - 1; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const dateKey = toLocalDateKey(d);
+
+        const sec = sessions
+          .filter(s => s.date === dateKey)
+          .reduce((acc, cur) => acc + cur.durationSec, 0);
+
+        totalPeriodSec += sec;
+        const shortDate = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+        daysData.push({
+          label: i === 0 ? 'Hoje' : (chartDaysRange === 7 ? weekDays[d.getDay()] : shortDate),
+          fullDate: shortDate,
+          seconds: sec,
+          isToday: i === 0
+        });
+      }
+
+      weekTotalLabel.textContent = `Total (${chartDaysRange}d): ${formatDuration(totalPeriodSec)}`;
+
+      const { maxSec, dailyGoalSec, ticks } = buildVerticalAxisAndScale(daysData);
+      currentChartMaxSec = maxSec;
+
+      const todaySec = sessions
+        .filter(s => s.date === todayStr)
+        .reduce((acc, cur) => acc + cur.durationSec, 0);
+      const isGoalMet = dailyGoalSec > 0 ? todaySec >= dailyGoalSec : true;
+
+      ticks.forEach(tick => {
+        const pct = Math.min(98, Math.max(2, (tick.sec / Math.max(1, maxSec)) * 100));
+
+        const tickEl = document.createElement('span');
+        tickEl.className = `y-axis-tick ${tick.isGoal ? 'is-goal-tick' : ''} ${tick.isGoal && isGoalMet ? 'is-met' : ''}`;
+        tickEl.style.bottom = `${pct}%`;
+        tickEl.textContent = formatAxisTickLabel(tick.sec);
+        yAxisPlot.appendChild(tickEl);
+
+        if (!tick.isGoal) {
+          const gridLine = document.createElement('div');
+          gridLine.className = 'chart-grid-line';
+          gridLine.style.bottom = `${pct}%`;
+          towersBox.appendChild(gridLine);
+        }
+      });
+
+      daysData.forEach((d, idx) => {
+        const pct = Math.min(100, Math.round((d.seconds / maxSec) * 100));
+
+        const col = document.createElement('div');
+        col.className = 'tower-column';
+
+        const valLabel = document.createElement('span');
+        valLabel.className = 'tower-value';
+        valLabel.textContent = d.seconds > 0 ? formatShortTime(d.seconds) : '';
+
+        const bar = document.createElement('div');
+        bar.className = `tower-bar ${d.isToday ? 'is-today' : ''}`;
+        bar.style.height = d.seconds > 0 ? `${Math.max(4, pct)}%` : '0%';
+        bar.title = `${d.label} (${d.fullDate}): ${formatDuration(d.seconds)}`;
+
+        col.appendChild(valLabel);
+        col.appendChild(bar);
+        towersBox.appendChild(col);
+
+        const xLabel = document.createElement('span');
+        const showLabel = chartDaysRange === 7 || idx % 2 === 0 || d.isToday;
+        xLabel.className = `x-tower-label ${d.isToday ? 'is-today' : ''}`;
+        xLabel.textContent = showLabel ? d.label : '';
+        xAxisTowers.appendChild(xLabel);
+      });
+
+      if (lineEl && !towersBox.contains(lineEl)) towersBox.appendChild(lineEl);
+      if (badgeEl && !towersBox.contains(badgeEl)) towersBox.appendChild(badgeEl);
+      updateDailyGoalLinePosition();
+    }
+
+    function renderCalendar() {
+      const secByDate = getSecondsByDateMap();
+      refreshSectionLayoutModes();
+
+      if (!isYearCalendarMode) {
+        monthCalendarContainer.style.display = 'block';
+        yearCalendarContainer.style.display = 'none';
+        toggleYearViewBtn.textContent = 'Ver calendário do ano todo';
+
+        const firstDayOfMonth = new Date(calYear, calMonth, 1);
+        const lastDayOfMonth = new Date(calYear, calMonth + 1, 0);
+        const startWeekday = firstDayOfMonth.getDay();
+        const totalDays = lastDayOfMonth.getDate();
+
+        const monthName = firstDayOfMonth.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+        calPeriodTitle.textContent = monthName;
+
+        let monthTotalSec = 0;
+        for (let day = 1; day <= totalDays; day++) {
+          const key = toLocalDateKey(new Date(calYear, calMonth, day));
+          monthTotalSec += secByDate[key] || 0;
+        }
+        calendarSummaryLabel.textContent = `Total no mês: ${formatDuration(monthTotalSec)}`;
+
+        let cellsHtml = '';
+        for (let i = 0; i < startWeekday; i++) {
+          cellsHtml += `<div class="month-day-cell empty"><span class="month-day-num"></span></div>`;
+        }
+
+        for (let day = 1; day <= totalDays; day++) {
+          const dateObj = new Date(calYear, calMonth, day);
+          const dateKey = toLocalDateKey(dateObj);
+          const daySec = secByDate[dateKey] || 0;
+          const hasStudy = daySec > 0;
+          const isToday = dateKey === todayStr;
+          const isSelected = dateKey === selectedDateKey;
+
+          cellsHtml += `
+            <div class="month-day-cell ${hasStudy ? 'has-study' : ''} ${isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}" onclick="selectCalendarDay(event, '${dateKey}')">
+              <span class="month-day-num">${day}</span>
+              ${hasStudy ? `<span class="month-day-study">${formatShortTime(daySec) || formatDuration(daySec)}</span>` : ''}
+            </div>
+          `;
+        }
+
+        const totalCells = startWeekday + totalDays;
+        const remainder = totalCells % 7;
+        if (remainder !== 0) {
+          for (let i = 0; i < 7 - remainder; i++) {
+            cellsHtml += `<div class="month-day-cell empty"><span class="month-day-num"></span></div>`;
+          }
+        }
+
+        monthDaysGrid.innerHTML = cellsHtml;
+      } else {
+        monthCalendarContainer.style.display = 'none';
+        yearCalendarContainer.style.display = 'block';
+        toggleYearViewBtn.textContent = 'Ver apenas um mês';
+        calPeriodTitle.textContent = `Ano ${calYear}`;
+
+        let yearTotalSec = 0;
+        let monthsHtml = '';
+
+        for (let m = 0; m < 12; m++) {
+          const firstD = new Date(calYear, m, 1);
+          const lastD = new Date(calYear, m + 1, 0);
+          const startWd = firstD.getDay();
+          const numDays = lastD.getDate();
+          const mLabel = firstD.toLocaleDateString('pt-BR', { month: 'long' });
+
+          let mSec = 0;
+          let miniDaysHtml = '';
+
+          for (let i = 0; i < startWd; i++) {
+            miniDaysHtml += `<div class="year-mini-day empty"></div>`;
+          }
+
+          for (let day = 1; day <= numDays; day++) {
+            const key = toLocalDateKey(new Date(calYear, m, day));
+            const dSec = secByDate[key] || 0;
+            mSec += dSec;
+            const hasStudy = dSec > 0;
+            const isToday = key === todayStr;
+            const isSelected = key === selectedDateKey;
+            miniDaysHtml += `<div class="year-mini-day ${hasStudy ? 'has-study' : ''} ${isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}" onclick="selectCalendarDay(event, '${key}')" title="${day}/${m + 1}/${calYear}: ${formatDuration(dSec)}">${day}</div>`;
+          }
+
+          yearTotalSec += mSec;
+          monthsHtml += `
+            <div class="year-month-card" onclick="openSpecificMonth(${m})" title="Abrir ${mLabel} de ${calYear}">
+              <div class="year-month-header" onclick="event.stopPropagation(); openSpecificMonth(${m})">
+                <span>${mLabel}</span>
+                <span class="year-month-total">${mSec > 0 ? formatShortTime(mSec) : '0m'}</span>
+              </div>
+              <div class="year-mini-weekdays">
+                <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+              </div>
+              <div class="year-mini-days">${miniDaysHtml}</div>
+            </div>
+          `;
+        }
+
+        calendarSummaryLabel.textContent = `Total em ${calYear}: ${formatDuration(yearTotalSec)}`;
+        yearGrid.innerHTML = monthsHtml;
+      }
+    }
+
+    calPrevBtn.addEventListener('click', () => {
+      if (isYearCalendarMode) {
+        calYear--;
+      } else {
+        calMonth--;
+        if (calMonth < 0) {
+          calMonth = 11;
+          calYear--;
+        }
+      }
+      renderCalendar();
+    });
+
+    calNextBtn.addEventListener('click', () => {
+      if (isYearCalendarMode) {
+        calYear++;
+      } else {
+        calMonth++;
+        if (calMonth > 11) {
+          calMonth = 0;
+          calYear++;
+        }
+      }
+      renderCalendar();
+    });
+
+    toggleYearViewBtn.addEventListener('click', () => {
+      isYearCalendarMode = !isYearCalendarMode;
+      renderCalendar();
+      const scrollBody = document.getElementById('calendarScrollBody');
+      if (scrollBody) scrollBody.scrollTop = 0;
+    });
+
+    openManualActivityBtn.addEventListener('click', () => {
+      setManualActivityMode(true, selectedDateKey, null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    cancelManualActivityBtn.addEventListener('click', () => {
+      setManualActivityMode(false);
+    });
+
+    deleteEditingSessionBtn.addEventListener('click', () => {
+      if (!editingSessionId) return;
+      if (confirm('Deseja excluir esta atividade?')) {
+        sessions = sessions.filter(s => String(s.id) !== String(editingSessionId));
+        setManualActivityMode(false);
+        updateAll();
+      }
+    });
+
+    saveManualActivityBtn.addEventListener('click', () => {
+      const dateVal = manualDateInput.value;
+      const hoursVal = Math.max(0, Number(manualHoursInput.value) || 0);
+      const minutesVal = Math.max(0, Math.min(59, Number(manualMinutesInput.value) || 0));
+      const totalSec = hoursVal * 3600 + minutesVal * 60;
+      const chosenSubject = manualSubjectSelect.value;
+      const topicVal = stripLeadingNumbers(manualTopicInput.value.trim());
+
+      if (!dateVal) {
+        return alert('Escolha o dia da atividade.');
+      }
+      if (!chosenSubject) {
+        return alert('Escolha a matéria estudada.');
+      }
+      if (totalSec <= 0) {
+        return alert('Informe quanto tempo você estudou (horas ou minutos).');
+      }
+
+      if (editingSessionId !== null) {
+        const idx = sessions.findIndex(s => String(s.id) === String(editingSessionId));
+        if (idx !== -1) {
+          sessions[idx] = {
+            ...sessions[idx],
+            subjectId: chosenSubject,
+            topic: topicVal,
+            date: dateVal,
+            durationSec: totalSec
+          };
+        }
+      } else {
+        sessions.unshift({
+          id: Date.now(),
+          subjectId: chosenSubject,
+          topic: topicVal,
+          date: dateVal,
+          startTime: 'Manual',
+          durationSec: totalSec
+        });
+      }
+
+      const [yStr, mStr] = dateVal.split('-');
+      if (yStr && mStr) {
+        calYear = Number(yStr);
+        calMonth = Number(mStr) - 1;
+      }
+      selectedDateKey = dateVal;
+
+      setManualActivityMode(false);
+      updateAll();
+    });
+
+    function renderGoals() {
+      dailyGoalHoursInput.value = goals.dailyHours;
+      weeklyGoalHoursInput.value = goals.weeklyHours;
+
+      const dailyGoalSec = Math.max(0, Math.round((Number(goals.dailyHours) || 0) * 3600));
+      const weeklyGoalSec = Math.max(0, Math.round((Number(goals.weeklyHours) || 0) * 3600));
+
+      const todaySec = sessions
+        .filter(s => s.date === todayStr)
+        .reduce((acc, cur) => acc + cur.durationSec, 0);
+
+      const weekKeys = new Set();
+      for (let i = 0; i < 7; i++) {
+        weekKeys.add(daysAgoStr(i));
+      }
+      const weekSec = sessions
+        .filter(s => weekKeys.has(s.date))
+        .reduce((acc, cur) => acc + cur.durationSec, 0);
+
+      const dailyMet = dailyGoalSec > 0 ? todaySec >= dailyGoalSec : true;
+      const weeklyMet = weeklyGoalSec > 0 ? weekSec >= weeklyGoalSec : true;
+
+      const dailyPct = dailyGoalSec > 0 ? Math.min(100, Math.round((todaySec / dailyGoalSec) * 100)) : 100;
+      const weeklyPct = weeklyGoalSec > 0 ? Math.min(100, Math.round((weekSec / weeklyGoalSec) * 100)) : 100;
+
+      const dailyGoalLabelStr = formatGoalDuration(dailyGoalSec);
+      const weeklyGoalLabelStr = formatGoalDuration(weeklyGoalSec);
+      const todayStudiedStr = formatGoalDuration(todaySec);
+      const weekStudiedStr = formatGoalDuration(weekSec);
+      const dailyRemStr = dailyMet ? 'Meta batida' : `Restam ${formatGoalDuration(dailyGoalSec - todaySec)}`;
+      const weeklyRemStr = weeklyMet ? 'Meta batida' : `Restam ${formatGoalDuration(weeklyGoalSec - weekSec)}`;
+
+      document.getElementById('dailyGoalProgressText').textContent = `${todayStudiedStr} / ${dailyGoalLabelStr}`;
+      document.getElementById('dailyGoalBar').style.width = `${dailyPct}%`;
+      document.getElementById('dailyGoalPctText').textContent = `${dailyPct}% concluído hoje`;
+      document.getElementById('dailyGoalRemainingText').textContent = dailyRemStr;
+
+      document.getElementById('weeklyGoalProgressText').textContent = `${weekStudiedStr} / ${weeklyGoalLabelStr}`;
+      document.getElementById('weeklyGoalBar').style.width = `${weeklyPct}%`;
+      document.getElementById('weeklyGoalPctText').textContent = `${weeklyPct}% concluído na semana`;
+      document.getElementById('weeklyGoalRemainingText').textContent = weeklyRemStr;
+
+      document.getElementById('chartDailyGoalNumbers').textContent = `${todayStudiedStr} / ${dailyGoalLabelStr}`;
+      document.getElementById('chartDailyGoalBar').style.width = `${dailyPct}%`;
+      document.getElementById('chartDailyGoalPct').textContent = `${dailyPct}% concluído hoje`;
+      document.getElementById('chartDailyGoalRem').textContent = dailyRemStr;
+
+      document.getElementById('chartWeeklyGoalNumbers').textContent = `${weekStudiedStr} / ${weeklyGoalLabelStr}`;
+      document.getElementById('chartWeeklyGoalBar').style.width = `${weeklyPct}%`;
+      document.getElementById('chartWeeklyGoalPct').textContent = `${weeklyPct}% concluído na semana`;
+      document.getElementById('chartWeeklyGoalRem').textContent = weeklyRemStr;
+
+      applyGoalVisualClasses(document.getElementById('dashboardMainCard'), dailyMet);
+      applyGoalVisualClasses(document.getElementById('towersBox'), dailyMet);
+      applyGoalVisualClasses(document.getElementById('chartDailyGoalBox'), dailyMet);
+      applyGoalVisualClasses(document.getElementById('chartWeeklyGoalBox'), weeklyMet);
+      applyGoalVisualClasses(document.getElementById('pageDailyGoalCard'), dailyMet);
+      applyGoalVisualClasses(document.getElementById('pageWeeklyGoalCard'), weeklyMet);
+
+      updateDailyGoalLinePosition();
+    }
+
+    saveGoalsBtn.addEventListener('click', () => {
+      goals = {
+        dailyHours: Math.max(0, Number(dailyGoalHoursInput.value) || 0),
+        weeklyHours: Math.max(0, Number(weeklyGoalHoursInput.value) || 0)
+      };
+      localStorage.setItem(STORAGE_KEYS.goals, JSON.stringify(goals));
+      renderTowerChart();
+      renderGoals();
+    });
+
+    function renderSubjectsReport() {
+      const grid = document.getElementById('subjectsSummaryGrid');
+      const totalAllSec = sessions.reduce((acc, cur) => acc + cur.durationSec, 0);
+
+      document.getElementById('allTimeTotalDisplay').textContent = formatDuration(totalAllSec);
+      document.getElementById('allTimeSessionsCount').textContent = sessions.length;
+
+      if (!subjects.length) {
+        grid.innerHTML = `<div class="empty-state">Nenhuma matéria cadastrada ainda. Clique em "Nova matéria" para adicionar.</div>`;
+        return;
+      }
+
+      const summary = subjects.map(sub => {
+        const subSessions = sessions.filter(s => s.subjectId === sub.id);
+        const totalSec = subSessions.reduce((acc, cur) => acc + cur.durationSec, 0);
+        return {
+          ...sub,
+          totalSec,
+          count: subSessions.length
+        };
+      }).sort((a, b) => b.totalSec - a.totalSec);
+
+      grid.innerHTML = summary.map(item => {
+        const pct = totalAllSec > 0 ? Math.round((item.totalSec / totalAllSec) * 100) : 0;
+        return `
+          <div class="subject-card">
+            <div class="subject-card-top">
+              <div class="subject-card-title">
+                <span class="dot" style="background:${escapeAttr(item.color)}"></span>
+                <span>${escapeAttr(item.name)}</span>
+              </div>
+              <span style="font-size:0.8rem; font-weight:600; color:var(--text-beige);">${pct}%</span>
+            </div>
+            <div class="subject-card-hours">${formatDuration(item.totalSec)}</div>
+            <div class="subject-bar-bg">
+              <div class="subject-bar-fill" style="width:${pct}%;"></div>
+            </div>
+            <div class="subject-card-meta">
+              <span>${item.count} ${item.count === 1 ? 'sessão' : 'sessões'}</span>
+              <span>Tempo acumulado</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderFullHistory() {
+      const container = document.getElementById('fullHistoryList');
+      if (sessions.length === 0) {
+        container.innerHTML = `<div class="empty-state">Nenhum registro encontrado.</div>`;
+        return;
+      }
+
+      const sorted = [...sessions].sort((a, b) => {
+        const dateCmp = b.date.localeCompare(a.date);
+        if (dateCmp !== 0) return dateCmp;
+        return Number(b.id || 0) - Number(a.id || 0);
+      });
+
+      const groupedByDay = [];
+      const dayIndexMap = new Map();
+
+      sorted.forEach(item => {
+        const key = item.date || todayStr;
+        if (!dayIndexMap.has(key)) {
+          dayIndexMap.set(key, groupedByDay.length);
+          groupedByDay.push({ dateKey: key, items: [], totalSec: 0 });
+        }
+        const group = groupedByDay[dayIndexMap.get(key)];
+        group.items.push(item);
+        group.totalSec += Number(item.durationSec) || 0;
+      });
+
+      container.innerHTML = `<div class="history-groups-wrap">` + groupedByDay.map(group => {
+        const dateFormatted = formatSlashDate(group.dateKey);
+        const rowsHtml = group.items.map(item => {
+          const sub = subjects.find(x => x.id === item.subjectId) || { name: 'Matéria', color: '#d4d4d4' };
+          const timeInfo = item.startTime === 'Manual' ? 'Registro manual' : `às ${item.startTime}`;
+          return `
+            <div class="activity-item">
+              <div class="subject-info">
+                <span class="dot" style="background:${escapeAttr(sub.color)}"></span>
+                <div>
+                  <div class="subject-name">${escapeAttr(sub.name)}</div>
+                  <div class="subject-topic">${dateFormatted} ${escapeAttr(timeInfo)} ${item.topic ? '• ' + escapeAttr(stripLeadingNumbers(item.topic)) : ''}</div>
+                </div>
+              </div>
+              <div class="time-meta">
+                <span style="font-weight:600;">${formatDuration(item.durationSec)}</span>
+                <button class="btn-delete-small" onclick="deleteSession(${item.id})" title="Excluir registro">Excluir</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="history-day-group">
+            <div class="history-day-divider">
+              <span class="history-day-badge">${escapeAttr(dateFormatted)}</span>
+              <span class="history-day-line"></span>
+              <span class="history-day-total">${formatDuration(group.totalSec)}</span>
+            </div>
+            <div class="activity-list">${rowsHtml}</div>
+          </div>
+        `;
+      }).join('') + `</div>`;
+    }
+
+    window.deleteSession = function(id) {
+      if (confirm('Deseja excluir este registro de estudo?')) {
+        sessions = sessions.filter(s => s.id !== id);
+        if (String(editingSessionId) === String(id)) {
+          setManualActivityMode(false);
+        }
+        updateAll();
+      }
+    };
+
+    function updateAll() {
+      syncAllSubjectsTopics();
+      localStorage.setItem(STORAGE_KEYS.subjects, JSON.stringify(subjects));
+      localStorage.setItem(STORAGE_KEYS.sessions, JSON.stringify(sessions));
+      localStorage.setItem(STORAGE_KEYS.goals, JSON.stringify(goals));
+      localStorage.setItem(STORAGE_KEYS.topicsProgress, JSON.stringify(topicsProgress));
+      applyGoalCompletedPalette();
+      syncNmxControlsUI();
+      renderSubjectsSelect();
+      renderTowerChart();
+      renderCalendar();
+      renderSubjectsReport();
+      renderFullHistory();
+      if (isTopicsBySubjectMode) {
+        renderTopicsBySubject();
+      }
+      renderGoals();
+      syncTimerUI();
+      refreshSectionLayoutModes();
+    }
+
+    document.querySelectorAll('.range-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        chartDaysRange = Number(btn.dataset.days);
+        renderTowerChart();
+      });
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        isTopicsBySubjectMode = false;
+        isYearCalendarMode = false;
+        historyCardTitle.textContent = 'Histórico Completo de Sessões';
+        openTopicsBySubjectBtn.style.display = 'inline-block';
+        backToFullHistoryBtn.style.display = 'none';
+        fullHistoryContainer.style.display = 'block';
+        topicsBySubjectContainer.style.display = 'none';
+
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        const targetId = btn.dataset.target;
+        document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+        document.getElementById(targetId).classList.add('active');
+        refreshSectionLayoutModes();
+
+        if (targetId === 'view-calendar') {
+          renderCalendar();
+        } else if (targetId === 'view-goals') {
+          renderGoals();
+        } else if (targetId === 'view-dashboard') {
+          renderTowerChart();
+          renderGoals();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    function tickElapsed() {
+      if (!isRunning || !lastTickTimestamp) return;
+      const now = Date.now();
+      const deltaSec = Math.floor((now - lastTickTimestamp) / 1000);
+      if (deltaSec > 0) {
+        elapsedSeconds += deltaSec;
+        lastTickTimestamp += deltaSec * 1000;
+        syncTimerUI();
+      }
+    }
+
+    function toggleStartPause(allowWithoutSubject = false) {
+      if (!subjectSelect.value && !isRunning && !allowWithoutSubject) {
+        alert('Selecione uma matéria antes de iniciar o cronômetro!');
+        return;
+      }
+
+      if (!isRunning) {
+        isRunning = true;
+        if (!sessionStartTime) {
+          const now = new Date();
+          sessionStartTime = now.toTimeString().slice(0, 5);
+        }
+        lastTickTimestamp = Date.now();
+        clearInterval(timerInterval);
+        timerInterval = setInterval(tickElapsed, 250);
+      } else {
+        tickElapsed();
+        isRunning = false;
+        lastTickTimestamp = null;
+        clearInterval(timerInterval);
+      }
+      syncTimerUI();
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      isRunning = false;
+      elapsedSeconds = 0;
+      sessionStartTime = null;
+      lastTickTimestamp = null;
+      syncTimerUI();
+    }
+
+    function finishSession() {
+      tickElapsed();
+      clearInterval(timerInterval);
+      if (elapsedSeconds > 0) {
+        const chosenSubject = subjectSelect.value || (subjects[0] ? subjects[0].id : '');
+        const cleanTopic = stripLeadingNumbers(topicInput.value.trim());
+        sessions.unshift({
+          id: Date.now(),
+          subjectId: chosenSubject,
+          topic: cleanTopic,
+          date: todayStr,
+          startTime: sessionStartTime || new Date().toTimeString().slice(0, 5),
+          durationSec: elapsedSeconds
+        });
+
+        if (chosenSubject && cleanTopic) {
+          ensureSubjectTopics(chosenSubject);
+          const list = topicsProgress.topicsBySubject[chosenSubject] || [];
+          const key = normalizeTitleKey(cleanTopic);
+          if (!list.some(t => normalizeTitleKey(t.name) === key)) {
+            if (Array.isArray(topicsProgress.deletedTopicKeys)) {
+              topicsProgress.deletedTopicKeys = topicsProgress.deletedTopicKeys.filter(
+                k => k !== `${chosenSubject}::${key}`
+              );
+            }
+            list.push({
+              id: `tp_${Date.now()}_${safeSlug(cleanTopic)}`,
+              name: cleanTopic,
+              done: false,
+              subfolders: []
+            });
+          }
+        }
+      }
+
+      isRunning = false;
+      elapsedSeconds = 0;
+      sessionStartTime = null;
+      lastTickTimestamp = null;
+      topicInput.value = '';
+
+      updateAll();
+    }
+
+    startPauseBtn.addEventListener('click', () => toggleStartPause(false));
+    focusStartPauseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleStartPause(true);
+    });
+    finishBtn.addEventListener('click', finishSession);
+    resetTimerBtn.addEventListener('click', resetTimer);
+    focusResetBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      resetTimer();
+    });
+
+    enterFullscreenBtn.addEventListener('click', () => {
+      tickElapsed();
+      syncTimerUI();
+      fullscreenOverlay.classList.remove('show-back-btn');
+      document.body.classList.add('focus-fullscreen-mode');
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    });
+
+    function exitFullscreenKeepTimer() {
+      tickElapsed();
+      fullscreenOverlay.classList.remove('show-back-btn');
+      document.body.classList.remove('focus-fullscreen-mode');
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+
+      syncTimerUI();
+
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelector('.nav-btn[data-target="view-dashboard"]').classList.add('active');
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      document.getElementById('view-dashboard').classList.add('active');
+      refreshSectionLayoutModes();
+    }
+
+    fullscreenOverlay.addEventListener('click', (e) => {
+      if (
+        e.target === backToHomeBtn ||
+        focusCenterBox.contains(e.target) ||
+        focusBottomControls.contains(e.target)
+      ) {
+        return;
+      }
+      fullscreenOverlay.classList.toggle('show-back-btn');
+    });
+
+    backToHomeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      exitFullscreenKeepTimer();
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && document.body.classList.contains('focus-fullscreen-mode')) {
+        exitFullscreenKeepTimer();
+      }
+    });
+
+    const modal = document.getElementById('subjectModal');
+    document.getElementById('openModalBtn').addEventListener('click', () => modal.classList.add('open'));
+    document.getElementById('closeModalBtn').addEventListener('click', () => modal.classList.remove('open'));
+
+    document.getElementById('saveSubjectBtn').addEventListener('click', () => {
+      const name = document.getElementById('newSubjectName').value.trim();
+      const color = document.getElementById('newSubjectColor').value;
+      if (!name) return alert('Digite o nome da matéria.');
+
+      const newSub = {
+        id: 'sub_' + Date.now(),
+        name,
+        color
+      };
+      subjects.push(newSub);
+      activeTopicsSubjectId = newSub.id;
+      document.getElementById('newSubjectName').value = '';
+      modal.classList.remove('open');
+      updateAll();
+      subjectSelect.value = newSub.id;
+      manualSubjectSelect.value = newSub.id;
+      syncTimerUI();
+    });
+
+    updateAll();
+  </script>
+</body>
+</html>
